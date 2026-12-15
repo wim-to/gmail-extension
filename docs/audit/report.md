@@ -1,13 +1,15 @@
-Full audit of Gmail extension, 2026-12-04. Areas: functional bugs, visual bugs, architecture, account and data security.
+Full audit of Gmail extension. First run 2026-12-04, second run 2026-12-15 (this file covers both; the second run re-checked every open point and went through the whole extension again in a real Chromium with the extension loaded). Areas: functional bugs, visual bugs, architecture, account and data security.
 
 # Counts
 
-| Severity | Found | Fixed | Open or proposal |
+| Severity | Found | Fixed | Open, won't fix or proposal |
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 0 | 0 | 0 |
-| Low | 5 | 1 | 4 |
+| Medium | 2 | 2 | 0 |
+| Low | 11 | 8 | 3 (G-1, G-5 open; G-3 not reproduced) |
+
+GV-2 counts as fixed: its placeholder half is fixed, the switch-thumb half is left as Chrome has it.
 
 # Findings
 
@@ -15,47 +17,48 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 | Id | Title | Severity | Evidence | Status | Note |
 | --- | --- | --- | --- | --- | --- |
-| G-1 | Chip lends credibility to a spoofed sender domain | Low | SUSPECTED | **OPEN** | Low: not fixed in this audit |
-| G-2 | Domain heuristics miss common cases (regional free-mail, 2-part suffixes) | Low | CONFIRMED | **OPEN** | Low: not fixed in this audit |
-| G-3 | Dark theme only starts after an asynchronous storage read | Low | SUSPECTED | **OPEN** | Low: not fixed in this audit |
-| G-4 | docs/architecture.md still says the 500 ms interval always runs | Low | CONFIRMED | **FIXED** | docs |
-| G-5 | Vendored message check trusts any host containing "google." and posts to '*' | Low | SUSPECTED | **OPEN** | Low: not fixed in this audit |
+| G-1 | Chip lends credibility to a spoofed sender domain | Low | SUSPECTED | **OPEN** | A trust cue, no code path; needs a wording decision |
+| G-2 | Domain heuristics miss common cases | Low | CONFIRMED | **FIXED** | 121 suffixes, 61 default providers |
+| G-3 | Dark theme starts after an asynchronous read | Low | NOT REPRODUCED | **WON'T FIX** | In place 16 ms after page start, before first paint |
+| G-4 | architecture.md said the 500 ms interval always runs | Low | CONFIRMED | **FIXED** | 2026-12-04 |
+| G-5 | Vendored message check trusts any host containing "google." | Low | SUSPECTED | **OPEN** | One boolean; vendored file left at four patches |
+| GV-1 | Tab labels wrap in Dutch, German and Spanish | Low | CONFIRMED | **FIXED** | Tabs sized by their label |
+| GV-2 | Dark mode: placeholder and switch-thumb contrast | Low | CONFIRMED | **FIXED** (placeholder) | Thumb 2.96:1 is Chrome's own value |
+| G-6 | Copy permalink from a frame inside Gmail copies the previous email | Medium | CONFIRMED | **FIXED** | Failing test first |
+| G-7 | A switch that can't be saved flips back without a message | Low | CONFIRMED | **FIXED** | One error bar on every tab |
+| G-8 | Sender labels tab taller than Chrome's 600 px popup | Medium | CONFIRMED (measured) | **FIXED** | 631-671 px, now 540-579 px |
+| G-9 | German "Sie"/"du", reset button wording, description without dark mode | Low | CONFIRMED | **FIXED** | Six languages |
+| G-10 | Docs out of step with the code, old repository address | Low | CONFIRMED | **FIXED** | docs |
+| G-11 | No tests | Low | CONFIRMED | **FIXED** | 22 tests; workflow is a proposal |
 
-# Proposals
+# Proposals (owner's decision)
 
-None.
+1. **Run the tests on GitHub.** A small workflow that runs `node --test` on every pull request and push to `main`. The tests exist now but only run when someone runs them. Adding a workflow is new infrastructure for this repository, so it was left out.
+2. **A line about forged senders (G-1).** The chip shows the address as the mail states it. A short sentence in the popup ("shows the sender as written in the email; it is not a check") would say so. New help text in six languages; not added without asking.
 
 # Visual pass
 
-Popup and options in Playwright with a stand-in for `chrome.*`, light and dark, English, German and Dutch. No Medium finding.
+The popup in Chromium with the extension loaded, 6 languages, light and dark, 3 tabs: `docs/audit/screens/popup-<language>-<light|dark>-<tab>.png`, plus `popup-de-dark-labels-save-error.png`. No overflow, tabs on one line, tallest tab 579 px. The chip and the toast were looked at on a stand-in page only.
 
-| id | what | severity | status |
-| --- | --- | --- | --- |
-| GV-1 | German and Dutch tab labels wrap to two lines. | Low | OPEN |
-| GV-2 | Dark: switch thumb and placeholder contrast just under the bar (computed). | Low | SUSPECTED |
-
-Not judged: inside real Gmail.
+Not judged: anything inside real Gmail.
 
 # Verified sound
 
-- Content-script message handling: handlers only react to own-extension messages; `COPY_TO_CLIPBOARD` text comes from the background and is limited to `https://mail.google.com/mail/?authuser=<encoded>#all/<token>` with a token that passed `isThreadToken` (content.js:41-66, background.js:86-95).
-- No DOM injection from email content: chips use `createElement` + `textContent`/`title`, the favicon URL uses `encodeURIComponent`; the toast uses `textContent`. No `innerHTML` anywhere.
-- Account detection: title regex takes the last " - address - " (a subject containing an address cannot win), banner fallback is scoped to `header, [role=banner]` (content.js:8-30).
-- #27 permalink rule: hash with only a folder, or label/search with only a name, gives no token (content.js:65-77); settings pages excluded; message-id fallback only from the right-clicked element with a 16-hex id.
-- #27 reload hint: a tab without content script makes `sendMessage` reject, which sets the badge; success clears it. NO_PERMALINK/COPY errors do not set it.
-- #27 host_permissions removal: `tabs.sendMessage`, `contextMenus`, `action.setBadgeText` and the context-menu `tab.id` need no host permission. Content scripts get their sites from `matches`.
-- #27 ticker: `syncTicker()` runs on every path that changes the dark state (storage change via `gxAutoDarkRefresh`, system theme, parent message, DOMContentLoaded, each tick). Child frames are told when dark turns off, and subframe styles are removed (patch 2).
-- #27 sender lookup: the climb stops at the first ancestor with a visible address outside list rows/dialogs/forms (favicon.js:222-240). I could not test split view or compose against live Gmail.
-- Context-menu race at install is handled (lastError read, background.js:28-36).
-- Locale keys complete in all 6 languages; popup has focus styles (`:focus-visible`, popup.css:65), dark-mode variables, tab keyboard handling (WAI-ARIA), `role=switch`; no overflow at 320/360/900 px in en/de (screens/).
-- Manifest access to 12 Google origins incl. `www.google.com/*` with `all_frames` is a documented trade-off (decisions.md:66-70, README Privacy); darkmode.js and the vendored script return at once outside Gmail. `defaults.js` still loads there (harmless constants).
+See `docs/audit/findings.md`, "Verified sound": message handling, no injection from email content, account detection, the permalink rule, the reload hint, chips and dark mode in Chromium, the popup's keyboard use and contrast, permissions, secrets.
 
 # Residual risks
 
-Nothing was tried on a live Gmail page. There are no tests or CI in this repository.
+- Nothing was tried on a live Gmail page; Gmail's markup, frames and address formats are assumed from code and the owner's earlier read-only check (decisions.md, 2026-12-04).
+- G-6's fix rests on emails being part of Gmail's own page. That has to be true for Copy permalink to work at all, so it cannot break a working case, but it was not observed live.
+- The tests cover the worker, the address rules, the domain logic and the translations. `favicon.js`'s page work, `popup.js` and the vendored script have none.
+- No workflow runs the tests.
 
 # Gates, baseline and final
 
 | Gate | Baseline | Final |
 | --- | --- | --- |
-| Tests | none in this repository | none |
+| Tests (`node --test`) | none in this repository | 22 pass, 0 fail |
+| Syntax check of every script | pass | pass |
+| Locale keys identical in 6 languages | pass | pass (tested) |
+| Console errors with the extension loaded | none | none |
+| GitHub checks | none configured | none configured |

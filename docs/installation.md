@@ -15,7 +15,7 @@ Developers can skip to [Developer install](#developer-install).
 
 ## Download the files
 
-1. Open Chrome and go to [github.com/impca201/gmail-extension](https://github.com/impca201/gmail-extension).
+1. Open Chrome and go to [github.com/wim-to/gmail-extension](https://github.com/wim-to/gmail-extension).
 2. Click the green **Code** button above the list of files, then **Download ZIP**.
 3. Click the **Downloads** icon in the top-right corner of Chrome, then the folder icon next to `gmail-extension-main.zip`. File Explorer opens your **Downloads** folder.
 4. Right-click `gmail-extension-main.zip` and click **Extract All…**.
@@ -54,10 +54,10 @@ Click in any open Gmail tab and press **F5**. Content scripts are only injected 
 ## Developer install
 
 ```bash
-git clone https://github.com/impca201/gmail-extension.git
+git clone https://github.com/wim-to/gmail-extension.git
 ```
 
-Then `chrome://extensions` → Developer mode → **Load unpacked** → the clone. There is nothing to build or install. After editing files, click the reload arrow on the extension card and reload Gmail. Logs: the content scripts log to the Gmail tab's DevTools console; the service worker has its own console via **Inspect views: service worker** on the card.
+Then `chrome://extensions` → Developer mode → **Load unpacked** → the clone. There is nothing to build or install. `node --test` in the clone runs the tests (Node.js 20 or newer, no packages). After editing files, click the reload arrow on the extension card and reload Gmail. Logs: the content scripts log to the Gmail tab's DevTools console; the service worker has its own console via **Inspect views: service worker** on the card.
 
 ## Install a new version
 

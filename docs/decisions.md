@@ -37,7 +37,7 @@ Distinguishing "no address rendered yet" (`null`, keep the chip) from "all addre
 
 ## Registrable domain by small suffix list, not the Public Suffix List
 
-Bundling the full PSL (thousands of entries that need regular updates) for a cosmetic label costs more than it buys. A hand-maintained set of common two-part suffixes (`co.uk`, `com.au`, …) covers the realistic cases; an unknown multi-part suffix shows one label too few.
+Bundling the full PSL (thousands of entries that need regular updates) for a cosmetic label costs more than it buys. A hand-maintained set of common two-part suffixes (`co.uk`, `com.au`, …) covers the realistic cases; an unknown multi-part suffix shows one label too few. The set lives in `domains.js` and was widened on 2026-12-15 (see below).
 
 ## Favicons from Google's s2 service
 
@@ -53,7 +53,7 @@ Settings follow the user's Chrome profile across machines. Because every consume
 
 ## Localisation through `_locales`
 
-Chrome selects the language automatically. Every lookup has an English fallback in code, and the popup builds the one sentence with bold text from placeholder markers instead of `innerHTML`, avoiding HTML in translation strings.
+Chrome selects the language automatically. Every lookup has an English fallback in code, and translation strings hold no HTML: the popup sets them as text.
 
 ## Dark mode with Gmail Auto Dark Mode (2026-11-15)
 
@@ -81,3 +81,13 @@ The popup keeps Chrome's Material look and takes over a few ideas the owner's ot
 - **No stranger's domain on a thread.** When every sender in a thread is excluded, the lookup used to climb on and take the first address elsewhere on screen (the list beside the thread in split view, a compose window). It now stops at the thread and skips addresses in list rows, dialogs and forms.
 
 Checked read-only in the owner's Gmail (default view): the thread address passes the new rule, the sender lookup stops at a container without list rows and drops nothing, and a message id opens its thread. Split view and an open compose window could not be tried without changing settings or starting a draft.
+
+## Fixes from the second full audit (2026-12-15)
+
+- **A right-click in a frame inside Gmail copies nothing.** The content script runs in Gmail's own page only, so after a right-click in Chat or another embedded panel it still held the email that was right-clicked before, and **Copy permalink** copied that one and said "Permalink copied". The worker now treats a click whose `frameId` is not 0 as "no email". Emails themselves are part of Gmail's own page, so no working case changes.
+- **One place for a failed save.** The message used to sit next to the Save button on the Sender labels tab, so a switch on another tab flipped back without a word. It is now a bar under the tabs, visible on every tab.
+- **The popup fits Chrome's 600 px.** The Sender labels tab was 631 to 671 px tall, which gives the popup its own scrollbar. The two list boxes show 4 and 2 lines instead of 7 and 3 (they still scroll and can be dragged taller), and each tab is as wide as its label needs, so "Absender-Labels" and "Donkere modus" no longer wrap. Tallest now: 579 px (German).
+- **More suffixes and providers.** `shop.example.com.pl` showed "com.pl". The suffix set went from 42 to 121 common ones. The default exclusions went from 21 to 61: the country addresses of the services already listed (hotmail.nl, outlook.de, yahoo.it, …), GMX, WEB.DE, AOL, mail.com, and the mailboxes of large internet providers in the countries of the six languages (telenet.be, ziggo.nl, orange.fr, t-online.de, libero.it, …). A list the user saved is never changed; only installs still on the defaults get the longer list.
+- **Wording.** German mixed "Sie" and "du"; it is "du" throughout, like "je" in Dutch. The reset button was a noun in German and French ("Standard", "Par défaut") and is a verb now, as in the other languages. The description on the extensions page names dark mode too.
+- **Tests without a build.** `tests/` runs on Node's built-in runner (`node --test`): the scripts are loaded into a `vm` sandbox with stand-ins for `chrome.*`. That needed the two pure domain functions outside `favicon.js`'s closure, hence `domains.js`. Not added: a GitHub workflow to run them on every pull request (proposed to the owner).
+- **Not changed:** the dark theme's short wait for the stored setting (G-3). Measured in Chromium with the extension loaded, the theme is in place 16 ms after the page starts, before the first paint. Treating "not read yet" as "on" would flash a dark page at people who turned dark mode off.

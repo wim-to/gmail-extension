@@ -6,6 +6,7 @@
 const servicesEl = document.getElementById('services');
 const customEl = document.getElementById('custom');
 const statusEl = document.getElementById('status');
+const errorEl = document.getElementById('error');
 const saveBtn = document.getElementById('save');
 const permalinkToggle = document.getElementById('enable-permalink');
 const senderLabelToggle = document.getElementById('enable-sender-label');
@@ -28,8 +29,6 @@ function localize() {
   for (const el of document.querySelectorAll('[data-i18n-aria-label]')) {
     el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel));
   }
-
-  document.getElementById('permalink-help').textContent = t('permalinkHelp');
 }
 
 // Accept pasted addresses or URLs as well as bare domains, and drop
@@ -85,14 +84,21 @@ for (const tab of tabs) {
 }
 
 // --- Status -------------------------------------------------------------
+// "Unsaved changes" / "Saved" next to the Save button of the lists.
 let statusTimer = null;
-function setStatus(message, { isError = false, sticky = false } = {}) {
+function setStatus(message, { sticky = false } = {}) {
   clearTimeout(statusTimer);
   statusEl.textContent = message;
-  statusEl.classList.toggle('is-error', isError);
   if (!sticky && message) {
     statusTimer = setTimeout(() => setStatus(''), 2000);
   }
+}
+
+// A failed save, above the tabs' content so it shows on every tab: a switch
+// that flips back needs its reason next to it. It stays until a save works.
+function setError(message) {
+  errorEl.textContent = message;
+  errorEl.hidden = !message;
 }
 
 // --- Settings -----------------------------------------------------------
@@ -137,10 +143,11 @@ function persist(values, onSuccess, onError) {
   chrome.storage.sync.set(values, () => {
     const error = chrome.runtime.lastError;
     if (error) {
-      setStatus(t('saveFailed', [error.message]), { isError: true, sticky: true });
+      setError(t('saveFailed', [error.message]) || error.message);
       if (onError) onError();
       return;
     }
+    setError('');
     if (onSuccess) onSuccess();
   });
 }

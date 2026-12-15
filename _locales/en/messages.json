@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copy permalinks to Gmail threads and label conversations with the sender's domain."
+    "message": "Copy permalinks to Gmail threads, see each sender's domain as a label, and get a dark mode that follows your device."
   },
   "contextMenuTitle": {
     "message": "Copy permalink"

@@ -11,7 +11,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 ┌────────┴────────┐          ┌──────────────────────┐        ┌──────┴───────────────────┐
 │ popup/          │          │ background.js         │        │ Gmail tab (content scripts)│
 │ popup.html/js   │          │ service worker        │◄──────►│ content.js  (permalink)   │
-│ settings UI     │          │ context menu,         │ tabs.  │ favicon.js  (chips)       │
+│ settings UI     │          │ context menu,         │ tabs.  │ domains.js, favicon.js    │
 └─────────────────┘          │ buildPermalink()      │ send-  │ defaults.js, favicon.css  │
                              └──────────────────────┘ Message └──────────┬───────────────┘
                                                                          │ <img src>
@@ -26,7 +26,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 1. **Right-click**: `content.js` listens to `contextmenu` in the capture phase. If the target is inside a message (`[data-legacy-message-id]` or `[data-message-id]`), it stores `{ token, email, accountIndex }` in `lastRightClickedMessage`; otherwise it clears it.
 2. **Menu click**: `background.js` receives `contextMenus.onClicked` and asks the tab for that data with `GET_LAST_MESSAGE_DATA`.
-3. **Build**: with a token, `buildPermalink()` returns `https://mail.google.com/mail/?authuser=<email>#all/<token>`. Without an email it falls back to `?authuser=<index>`. Without a token it sends `NO_PERMALINK`.
+3. **Build**: with a token, `buildPermalink()` returns `https://mail.google.com/mail/?authuser=<email>#all/<token>`. Without an email it falls back to `?authuser=<index>`. Without a token it sends `NO_PERMALINK`. It also does when the click came from a frame inside Gmail (`info.frameId` is not 0): the content script only runs in Gmail's own page, so what it holds then belongs to an earlier right-click.
 4. **Copy**: the worker sends `COPY_TO_CLIPBOARD` with the URL; the content script writes it (the service worker has no DOM and no clipboard) and shows a toast.
 
 ### Message protocol (background → content)
@@ -41,7 +41,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 | Value | Source | Fallback |
 |---|---|---|
-| Thread token | Last segment of `location.hash` (in-hash `?compose=…` stripped), must match `^[A-Za-z0-9_-]{16,}$`, rewritten as `all/<token>` | none (bare folders like `#inbox` yield no token) |
+| Thread token | Last segment of `location.hash` (in-hash `?compose=…` stripped). It must look like a thread id (16 hex characters, or 24 or more letters in both cases) and, after `label`, `search` and similar views, come after the name. Rewritten as `all/<token>` | The right-clicked message's own id (`data-legacy-message-id`, 16 hex characters). Bare folders like `#inbox` yield no token |
 | Account email | Last `- name@domain -` in `document.title` | `aria-label` "(name@domain)" inside the page banner only |
 | Account index | `/mail/u/<n>/` in the path | omitted |
 
@@ -49,9 +49,9 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 `refreshContextMenu()` removes all items and recreates the entry only when `enable_permalink` is true. It runs on `onInstalled`, `onStartup` and whenever that key changes in sync storage. The menu is limited to `https://mail.google.com/*` via `documentUrlPatterns`.
 
-## Feature 2: Sender domain labels (`favicon.js`)
+## Feature 2: Sender domain labels (`favicon.js`, `domains.js`)
 
-An IIFE with private state: `excludedDomains` (a `Set`) and `enabled`.
+`favicon.js` is an IIFE with private state: `excludedDomains` (a `Set`) and `enabled`. The two functions that turn an address into a domain are in `domains.js`, without any page access, so the tests can run them.
 
 ### Rendering loop
 
@@ -62,8 +62,8 @@ An IIFE with private state: `excludedDomains` (a `Set`) and `enabled`.
 
 ### Domain resolution
 
-- `domainFromEmail` → text after the last `@`, lowercased.
-- `registrableDomain` → last two labels, or last three when the last two are in a hard-coded `MULTI_PART_TLDS` set (`co.uk`, `com.au`, `co.jp`, …).
+- `gxDomainFromEmail` → text after the last `@`, lowercased.
+- `gxRegistrableDomain` → last two labels, or last three when the last two are in the hand-kept `GX_MULTI_PART_SUFFIXES` set (`co.uk`, `com.au`, `co.jp`, `com.pl`, …).
 - `usableDomain` → `null` if either the full or the registrable domain is excluded.
 - `resolveDomain` / `conversationSenderDomainFor` return a tri-state: a domain (show it), `''` (addresses exist but all are excluded → remove chip), `null` (no address rendered yet → leave the chip alone). The `null` case prevents flicker while Gmail populates rows.
 - `applyChip` compares an existing chip's `data-gx-domain` with the resolved domain and replaces it on mismatch, because Gmail recycles row elements between views.
@@ -101,7 +101,7 @@ Also registered as `options_ui`. Three WAI-ARIA tabs:
 - **Sender labels**: a switch plus two textareas (`favicon_exclude_services`, `favicon_exclude_custom`).
 - **Dark mode**: one switch, stored on change as `'auto'` or `'off'`.
 
-Switches persist on change and revert visually if `storage.sync.set` fails. Lists are saved explicitly (button or Ctrl/Cmd+S); `linesToList` normalises input (strips scheme, local part, path, trailing dot; splits on newline, comma, semicolon, whitespace; de-duplicates), and the textareas are rewritten with what was actually stored. A JSON snapshot comparison drives the "Unsaved changes" state.
+Switches persist on change and revert visually if `storage.sync.set` fails. A failed save, of a switch or of the lists, shows in one bar under the tabs (`#error`, `role="alert"`) on whichever tab is open, until a save works. Lists are saved explicitly (button or Ctrl/Cmd+S); `linesToList` normalises input (strips scheme, local part, path, trailing dot; splits on newline, comma, semicolon, whitespace; de-duplicates), and the textareas are rewritten with what was actually stored. A JSON snapshot comparison drives the "Unsaved changes" state.
 
 ## Storage schema (`chrome.storage.sync`)
 
@@ -109,7 +109,7 @@ Switches persist on change and revert visually if `storage.sync.set` fails. List
 |---|---|---|
 | `enable_permalink` | boolean | `true` |
 | `enable_sender_label` | boolean | `true` |
-| `favicon_exclude_services` | string[] | 21 free-mail domains in `defaults.js` |
+| `favicon_exclude_services` | string[] | 61 provider domains in `defaults.js` |
 | `favicon_exclude_custom` | string[] | `[]` |
 | `dark_mode` | `'auto'` \| `'off'` | `'auto'` |
 

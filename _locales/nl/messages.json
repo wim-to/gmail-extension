@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Kopieer permalinks naar Gmail-threads en label gesprekken met het domein van de afzender."
+    "message": "Kopieer permalinks naar Gmail-threads, zie het domein van elke afzender als label en krijg een donkere modus die je apparaat volgt."
   },
   "contextMenuTitle": {
     "message": "Permalink kopiëren"

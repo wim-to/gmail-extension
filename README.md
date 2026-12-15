@@ -1,6 +1,6 @@
 # Gmail Extension
 
-Copy permanent links to Gmail threads and see at a glance which company an email comes from.
+Copy permanent links to Gmail threads, see at a glance which company an email comes from, and let Gmail follow your device's dark mode.
 
 ## Documentation
 | | |
@@ -39,6 +39,7 @@ Free providers (`gmail.com`, `outlook.com`, `yahoo.com`, …) get no chip by def
 |---|---|
 | Platform | Chrome Extensions, Manifest V3 (also loads in Edge and Brave) |
 | Language | Plain JavaScript, HTML and CSS; no build step, no dependencies |
+| Tests | Node's built-in runner: `node --test` in the repository folder, nothing to install |
 | Chrome APIs | `contextMenus`, `storage.sync`, `i18n`, `runtime`/`tabs` messaging |
 | Web APIs | `MutationObserver`, `navigator.clipboard` with `execCommand('copy')` fallback |
 | External service | Google's public favicon service `https://www.google.com/s2/favicons` |
@@ -63,6 +64,7 @@ gmail-extension/
 ├── manifest.json      # MV3 manifest: permissions, scripts, popup
 ├── background.js      # service worker: context menu, permalink URL
 ├── content.js         # Gmail tab: thread token, account, clipboard, toast
+├── domains.js         # sender's main domain (acme.com from mail.acme.com)
 ├── favicon.js         # Gmail tab: sender domain chips
 ├── favicon.css        # chip and toast styles injected into Gmail
 ├── darkmode.js        # Gmail tab: reads the dark mode setting
@@ -70,6 +72,7 @@ gmail-extension/
 ├── defaults.js        # storage keys and defaults (shared)
 ├── popup/             # settings UI (also the options page)
 ├── _locales/          # 6 translations
+├── tests/             # node --test
 └── icons/
 ```
 
@@ -81,6 +84,6 @@ No server, no analytics. The permalink is built locally from the page URL and th
 
 ## Contributing
 
-Report problems or ideas in the [issue tracker](https://github.com/impca201/gmail-extension/issues), or open a pull request.
+Report problems or ideas in the [issue tracker](https://github.com/wim-to/gmail-extension/issues), or open a pull request.
 
 [![Buy Me A Coffee](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://buymeacoffee.com/impca)
