@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Kopieer permalinks naar Gmail-threads, zie het domein van elke afzender als label en krijg een donkere modus die je apparaat volgt."
+    "message": "Kopieer permalinks en hele threads, zie het domein van elke afzender als label en krijg een donkere modus die je toestel volgt."
   },
   "contextMenuTitle": {
     "message": "Permalink kopiëren"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Klik met de rechtermuisknop in een geopende e-mail om de permalink te kopiëren"
-  },
-  "tabPermalink": {
-    "message": "Permalink"
   },
   "tabLabels": {
     "message": "Afzenderlabels"
@@ -89,6 +86,33 @@
     "message": "De donkere versie van Gmail komt van Gmail Auto Dark Mode, een opensource-extensie die de pagina omkeert. Afbeeldingen behouden hun echte kleuren."
   },
   "reloadTabHint": {
-    "message": "Laad dit Gmail-tabblad opnieuw om permalinks te kopiëren"
+    "message": "Laad dit Gmail-tabblad opnieuw om het rechtermuisknopmenu te gebruiken"
+  },
+  "tabMenu": {
+    "message": "Menu"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Thread kopiëren"
+  },
+  "enableCopyThread": {
+    "message": "Thread kopiëren"
+  },
+  "enableCopyThreadHint": {
+    "message": "Voegt Thread kopiëren toe aan het rechtermuisknopmenu in een geopende e-mail"
+  },
+  "copyThreadHelp": {
+    "message": "Kopieert elk bericht van de thread als platte tekst, met geciteerde tekst en ingeklapte berichten erbij, klaar om overal te plakken. Bijlagen gaan niet mee."
+  },
+  "toastThreadCopied": {
+    "message": "Thread gekopieerd"
+  },
+  "toastNoThread": {
+    "message": "Open eerst een e-mail en klik er dan met de rechtermuisknop in"
+  },
+  "toastThreadReadFailed": {
+    "message": "Kon deze thread niet lezen"
+  },
+  "toastThreadCopyFailed": {
+    "message": "Kon de thread niet kopiëren"
   }
 }

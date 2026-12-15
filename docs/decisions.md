@@ -82,6 +82,15 @@ The popup keeps Chrome's Material look and takes over a few ideas the owner's ot
 
 Checked read-only in the owner's Gmail (default view): the thread address passes the new rule, the sender lookup stops at a container without list rows and drops nothing, and a message id opens its thread. Split view and an open compose window could not be tried without changing settings or starting a draft.
 
+## Copy thread (2026-12-15)
+
+Started as a small take on [Open in AI Agent for Gmail](https://openinaiagent.com/) (MIT): a right-click item that handed the thread with a prompt to a choice of AIs. Trimmed after trying it to the one part that was used: copy the whole thread as plain text, no prompt, no AIs. Vendoring that extension was rejected from the start: about 250 KB of script with bulk sessions, triage, a button injected into Gmail's toolbar and more permissions. The print-view clean-up is adapted from it (notice in `THIRD_PARTY_NOTICES.md`).
+
+- **Thread from the print view.** It has every message, collapsed ones too, without clicking anything in Gmail. `dsqt=1` is needed: without it the print view replaces quoted text with "[Quoted text hidden]", which made the first version useless for threads whose history sits in quotes. Gmail's own print links carry the same parameter.
+- **Gmail's session key from the page world.** The print view needs it and only Gmail's own scripts hold it. A manifest content script in the page's world (`gmail-key.js`) reads it, with no new permission. Rejected: `chrome.scripting.executeScript`, as upstream does, which needs the `scripting` permission and Gmail site access, both dropped on 2026-12-04. When the print view fails, the visible messages are read from the page.
+- **Shown only on an open thread.** Chrome can't change a context menu while it opens, so every Gmail tab reports whether its address names a thread when that changes and when it gets focus, and the worker shows or hides the item beforehand.
+- **The Permalink tab became Menu**, with a switch for each right-click item.
+
 ## Fixes from the second full audit (2026-12-15)
 
 - **A right-click in a frame inside Gmail copies nothing.** The content script runs in Gmail's own page only, so after a right-click in Chat or another embedded panel it still held the email that was right-clicked before, and **Copy permalink** copied that one and said "Permalink copied". The worker now treats a click whose `frameId` is not 0 as "no email". Emails themselves are part of Gmail's own page, so no working case changes.

@@ -6,12 +6,14 @@ const GX_STORAGE_KEYS = {
   enablePermalink: 'enable_permalink',
   enableSenderLabel: 'enable_sender_label',
   darkMode: 'dark_mode',
+  enableCopyThread: 'enable_copy_thread',
 };
 
-// Feature toggles default to on, so existing users keep both features.
+// Feature toggles default to on, so existing users keep their features.
 const GX_DEFAULT_ENABLED = {
   [GX_STORAGE_KEYS.enablePermalink]: true,
   [GX_STORAGE_KEYS.enableSenderLabel]: true,
+  [GX_STORAGE_KEYS.enableCopyThread]: true,
 };
 
 // Dark mode: 'auto' follows the device's light/dark setting, 'off' leaves

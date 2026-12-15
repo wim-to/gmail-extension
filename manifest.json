@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.8",
+  "version": "1.9",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
+  "minimum_chrome_version": "111",
   "permissions": [
     "contextMenus",
     "clipboardWrite",
@@ -42,6 +43,7 @@
         "https://mail.google.com/*"
       ],
       "js": [
+        "thread-text.js",
         "content.js",
         "domains.js",
         "favicon.js"
@@ -49,6 +51,16 @@
       "css": [
         "favicon.css"
       ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "gmail-key.js"
+      ],
+      "world": "MAIN",
       "run_at": "document_idle"
     }
   ],

@@ -22,6 +22,16 @@ Behaviour to know:
 - It keeps working after the thread is archived or moved to another label.
 - Right-clicking in the message **list** (not inside an open message) shows "Right-click inside an open email to copy its permalink". So does a right-click in Chat or another panel inside Gmail.
 
+## Copy a whole thread
+
+1. Open an email in Gmail.
+2. Right-click anywhere in Gmail and click **Copy thread**. "Thread copied" appears bottom-left.
+3. Paste it anywhere, for example into an AI chat, with **Ctrl+V** (or **Cmd+V**).
+
+The copy starts with the subject, then every message of the thread with its sender and date, as plain text. Messages Gmail shows collapsed and quoted earlier text are included. Attachments are not.
+
+**Copy thread** only shows while a thread is open, not in the inbox list.
+
 ## Sender domain labels
 
 Works automatically. Each subject in the list, and the label strip of an open conversation, starts with a grey chip: favicon + domain.
@@ -41,9 +51,9 @@ If you also use Gmail Auto Dark Mode, Dark Reader or a similar extension, turn i
 
 Click the extension icon (or **Extension options** on `chrome://extensions`). Settings are stored in your Chrome profile's sync storage and follow you to other computers signed in to the same Chrome profile.
 
-### Permalink tab
+### Menu tab
 
-One switch. Off removes **Copy permalink** from the right-click menu immediately.
+Two switches. Off removes **Copy permalink** or **Copy thread** from the right-click menu immediately.
 
 ### Sender labels tab
 
@@ -68,9 +78,11 @@ One switch. On, Gmail follows the device's light or dark setting; off, Gmail sta
 
 | Problem | Fix |
 |---|---|
-| **Copy permalink** missing from the menu | Check you are on `mail.google.com`; check the Permalink switch is on; reload Gmail with F5 |
+| **Copy permalink** missing from the menu | Check you are on `mail.google.com`; check the Copy permalink switch on the Menu tab is on; reload Gmail with F5 |
 | Clicking **Copy permalink** does nothing | The tab was open before installing or updating. Reload it with F5. |
 | "Could not copy the permalink" | The browser refused clipboard access. Click inside the page once and retry. |
+| **Copy thread** missing from the menu | Open an email first; check the Copy thread switch is on; reload Gmail with F5 |
+| "Could not read this thread" | Gmail did not answer. Reload Gmail and try again |
 | No chips at all | Check the Sender labels switch; check the domain isn't in either exclusion list; reload Gmail |
 | Chip shows the wrong company in a thread | Usually a thread with several external parties: the first non-excluded participant wins. Exclude the unwanted domain. |
 | Gmail doesn't follow the system | Check the Dark mode switch is on; check Chrome itself isn't forced to light or dark under Settings → Appearance → Mode |
@@ -79,5 +91,6 @@ One switch. On, Gmail follows the device's light or dark setting; off, Gmail sta
 ## Privacy
 
 - **Copy permalink** reads the thread address and your account address from the page only to build the link; nothing is stored or sent.
+- **Copy thread** reads the thread from Gmail only when you click it and puts it on your clipboard, replacing what was there. Nothing is sent anywhere.
 - **Sender labels** load icons from `google.com/s2/favicons`, sending the bare domain (`acme.com`), never the email address.
 - **Settings** are stored in Chrome sync storage.

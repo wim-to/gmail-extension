@@ -137,7 +137,128 @@ function msg(key, fallback) {
   return chrome.i18n.getMessage(key) || fallback;
 }
 
+// --- Copy thread -----------------------------------------------------------
+
+// Gmail's hex thread id. Older threads can have a shorter one.
+const THREAD_ID_RE = /^[0-9a-f]{12,16}$/;
+
+// The open thread's subject heading carries its id. Gmail keeps threads opened
+// earlier in the page, hidden, so only a heading with a layout box counts.
+function findOpenThreadHeading() {
+  for (const heading of document.querySelectorAll('h2[data-legacy-thread-id]')) {
+    if (heading.getClientRects().length) return heading;
+  }
+  return null;
+}
+
+// The open thread's id and subject, or null when no thread is open.
+function getOpenThread() {
+  const heading = findOpenThreadHeading();
+  const id = heading?.getAttribute('data-legacy-thread-id');
+  const threadId = id && THREAD_ID_RE.test(id) ? id : null;
+  if (!threadId && !getTokenFromUrl()) return null;
+  return { threadId, subject: heading ? heading.textContent : '' };
+}
+
+// Tells the worker whether a thread is open, so Copy thread shows only then.
+// The menu is shared by all tabs, so a tab says it again when it gets focus.
+let reportedThreadOpen = null;
+function reportThreadState(force) {
+  const open = getTokenFromUrl() !== null;
+  if (!force && open === reportedThreadOpen) return;
+  reportedThreadOpen = open;
+  try {
+    chrome.runtime.sendMessage({ type: 'THREAD_STATE', open }).catch(() => {});
+  } catch {
+    // The extension was reloaded and this tab's script is cut off from it.
+  }
+}
+
+window.addEventListener('hashchange', () => reportThreadState(false));
+window.addEventListener('focus', () => reportThreadState(true));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') reportThreadState(true);
+});
+reportThreadState(true);
+
+// Gmail's session key lives in the page's own scripts, out of this script's
+// reach; gmail-key.js answers from the page world. Both events are synchronous.
+function getGmailKey() {
+  let ik = '';
+  const listener = (event) => {
+    ik = typeof event.detail === 'string' ? event.detail : '';
+  };
+  document.addEventListener('gx-ik', listener);
+  document.dispatchEvent(new CustomEvent('gx-ik-request'));
+  document.removeEventListener('gx-ik', listener);
+  return /^[\w-]{4,32}$/.test(ik) ? ik : null;
+}
+
+// The print view of a thread. dsqt=1 shows quoted text, which the print view
+// otherwise replaces with "[Quoted text hidden]"; Gmail's own print links
+// carry it too.
+function printViewUrl(threadId, ik) {
+  const base = location.pathname.replace(/[^/]*$/, '');
+  return new URL(`${base}?ik=${encodeURIComponent(ik)}&view=pt&search=all&th=${threadId}&dsqt=1`, location.href).href;
+}
+
+// The whole thread from Gmail's print view, collapsed messages and quoted text
+// included, or null. A redirect (a sign-in page) counts as a failure, so the
+// request never leaves mail.google.com.
+async function readThreadFromPrintView(threadId) {
+  const ik = getGmailKey();
+  if (!ik || !threadId) return null;
+  const url = printViewUrl(threadId, ik);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 10000);
+  try {
+    const response = await fetch(url, { credentials: 'same-origin', redirect: 'error', signal: abort.signal });
+    return response.ok ? gxHtmlToText(await response.text()) || null : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Fallback: the messages of the open thread as Gmail shows them. Collapsed
+// messages have no text in the page and are left out.
+function readThreadFromPage() {
+  const parts = [];
+  for (const body of document.querySelectorAll('div.a3s')) {
+    if (!body.getClientRects().length) continue;
+    const message = body.closest('[role="listitem"]');
+    const from = message?.querySelector('span.gD');
+    const sender = from ? [from.getAttribute('name'), from.getAttribute('email')].filter(Boolean).join(' ') : '';
+    const date = message?.querySelector('span.g3')?.getAttribute('title') || '';
+    parts.push([sender && `From: ${sender}`, date && `Date: ${date}`, body.innerText.trim()].filter(Boolean).join('\n'));
+  }
+  return parts.join('\n\n---\n\n');
+}
+
+async function copyThread() {
+  const thread = getOpenThread();
+  if (!thread) {
+    showToast(msg('toastNoThread', 'Open an email first, then right-click it'), true);
+    return { ok: false };
+  }
+  const text = (await readThreadFromPrintView(thread.threadId)) || readThreadFromPage();
+  if (!text) {
+    showToast(msg('toastThreadReadFailed', 'Could not read this thread'), true);
+    return { ok: false };
+  }
+  try {
+    await copyToClipboard(gxThreadText(thread.subject, text));
+  } catch {
+    showToast(msg('toastThreadCopyFailed', 'Could not copy the thread'), true);
+    return { ok: false };
+  }
+  showToast(msg('toastThreadCopied', 'Thread copied'));
+  return { ok: true };
+}
+
 document.addEventListener('contextmenu', (event) => {
+  reportThreadState(false);
   const messageEl = findMessageElement(event.target);
   if (!messageEl) {
     lastRightClickedMessage = null;
@@ -153,6 +274,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'GET_LAST_MESSAGE_DATA') {
     sendResponse(lastRightClickedMessage);
     return;
+  }
+  if (message?.type === 'COPY_THREAD') {
+    copyThread().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
   }
   if (message?.type === 'NO_PERMALINK') {
     showToast(msg('toastNoMessage', 'Right-click inside an open email to copy its permalink'), true);

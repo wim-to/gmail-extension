@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Permalinks zu Gmail-Threads kopieren, die Domain des Absenders als Label anzeigen und dem Dunkelmodus deines Geräts folgen."
+    "message": "Permalinks und ganze Threads kopieren, Absender-Domains als Label sehen, dazu ein Dunkelmodus, der dem Gerät folgt."
   },
   "contextMenuTitle": {
     "message": "Permalink kopieren"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Klicke mit der rechten Maustaste in eine geöffnete E-Mail, um ihren Permalink zu kopieren"
-  },
-  "tabPermalink": {
-    "message": "Permalink"
   },
   "tabLabels": {
     "message": "Absender-Labels"
@@ -89,6 +86,33 @@
     "message": "Die dunkle Version von Gmail stammt von Gmail Auto Dark Mode, einer Open-Source-Erweiterung, die die Seite invertiert. Bilder behalten ihre echten Farben."
   },
   "reloadTabHint": {
-    "message": "Lade diesen Gmail-Tab neu, um Permalinks zu kopieren"
+    "message": "Lade diesen Gmail-Tab neu, um sein Kontextmenü zu nutzen"
+  },
+  "tabMenu": {
+    "message": "Menü"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Thread kopieren"
+  },
+  "enableCopyThread": {
+    "message": "Thread kopieren"
+  },
+  "enableCopyThreadHint": {
+    "message": "Fügt „Thread kopieren“ zum Kontextmenü einer geöffneten E-Mail hinzu"
+  },
+  "copyThreadHelp": {
+    "message": "Kopiert jede Nachricht des Threads als reinen Text, mit zitiertem Text und eingeklappten Nachrichten, bereit zum Einfügen. Ohne Anhänge."
+  },
+  "toastThreadCopied": {
+    "message": "Thread kopiert"
+  },
+  "toastNoThread": {
+    "message": "Öffne zuerst eine E-Mail und klicke dann mit der rechten Maustaste hinein"
+  },
+  "toastThreadReadFailed": {
+    "message": "Dieser Thread konnte nicht gelesen werden"
+  },
+  "toastThreadCopyFailed": {
+    "message": "Der Thread konnte nicht kopiert werden"
   }
 }

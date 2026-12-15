@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copia i permalink ai thread di Gmail, mostra il dominio del mittente come etichetta e segue la modalità scura del dispositivo."
+    "message": "Copia permalink e thread interi, vedi il dominio di ogni mittente come etichetta e un tema scuro che segue il dispositivo."
   },
   "contextMenuTitle": {
     "message": "Copia permalink"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Fai clic con il tasto destro in un'email aperta per copiarne il permalink"
-  },
-  "tabPermalink": {
-    "message": "Permalink"
   },
   "tabLabels": {
     "message": "Etichette"
@@ -89,6 +86,33 @@
     "message": "La versione scura di Gmail proviene da Gmail Auto Dark Mode, un'estensione open source che inverte la pagina. Le immagini mantengono i colori reali."
   },
   "reloadTabHint": {
-    "message": "Ricarica questa scheda di Gmail per copiare i permalink"
+    "message": "Ricarica questa scheda di Gmail per usare il suo menu contestuale"
+  },
+  "tabMenu": {
+    "message": "Menu"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Copia thread"
+  },
+  "enableCopyThread": {
+    "message": "Copia thread"
+  },
+  "enableCopyThreadHint": {
+    "message": "Aggiunge Copia thread al menu contestuale di un'email aperta"
+  },
+  "copyThreadHelp": {
+    "message": "Copia ogni messaggio del thread come testo semplice, con testo citato e messaggi compressi, pronto da incollare. Senza allegati."
+  },
+  "toastThreadCopied": {
+    "message": "Thread copiato"
+  },
+  "toastNoThread": {
+    "message": "Apri prima un'email, poi fai clic destro al suo interno"
+  },
+  "toastThreadReadFailed": {
+    "message": "Impossibile leggere questo thread"
+  },
+  "toastThreadCopyFailed": {
+    "message": "Impossibile copiare il thread"
   }
 }

@@ -1,45 +1,68 @@
 importScripts('defaults.js');
 
 const MENU_ID = 'gmail-copy-permalink';
+// Copy thread is shown only while a thread is open.
+const COPY_THREAD_MENU_ID = 'gmail-copy-thread';
+// Whether the Gmail tab used last has a thread open. Kept in session storage
+// because the worker is stopped when idle and the menu is rebuilt without the
+// tab saying it again.
+const THREAD_OPEN_KEY = 'thread_open';
+const MENU_KEYS = [GX_STORAGE_KEYS.enablePermalink, GX_STORAGE_KEYS.enableCopyThread];
 
-// Rebuild the context menu from the current toggle: present it only while the
-// permalink feature is enabled.
-function refreshContextMenu() {
-  chrome.storage.sync.get(
-    {
-      [GX_STORAGE_KEYS.enablePermalink]:
-        GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enablePermalink],
-    },
-    (settings) => {
-      chrome.contextMenus.removeAll(() => {
-        if (!settings[GX_STORAGE_KEYS.enablePermalink]) return;
-        chrome.contextMenus.create(
-          {
-            id: MENU_ID,
-            title: chrome.i18n.getMessage('contextMenuTitle') || 'Copy permalink',
-            contexts: ['all'],
-            documentUrlPatterns: ['https://mail.google.com/*'],
-          },
-          // onInstalled and a storage change can race, so the second create
-          // may hit "duplicate id". Reading lastError keeps it from surfacing
-          // as an unchecked error; the menu item exists either way.
-          () => void chrome.runtime.lastError
-        );
-      });
-    }
+// onInstalled and a storage change can race, so a second create may hit
+// "duplicate id". Reading lastError keeps it from surfacing as an unchecked
+// error; the menu item exists either way.
+function createMenuItem(properties) {
+  chrome.contextMenus.create(
+    { contexts: ['all'], documentUrlPatterns: ['https://mail.google.com/*'], ...properties },
+    () => void chrome.runtime.lastError
   );
+}
+
+// Rebuild the context menu from the current toggles.
+async function refreshContextMenu() {
+  const settings = await chrome.storage.sync.get({
+    [GX_STORAGE_KEYS.enablePermalink]: GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enablePermalink],
+    [GX_STORAGE_KEYS.enableCopyThread]: GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enableCopyThread],
+  });
+  const session = await chrome.storage.session.get({ [THREAD_OPEN_KEY]: false });
+  await chrome.contextMenus.removeAll();
+  if (settings[GX_STORAGE_KEYS.enablePermalink]) {
+    createMenuItem({ id: MENU_ID, title: chrome.i18n.getMessage('contextMenuTitle') || 'Copy permalink' });
+  }
+  if (settings[GX_STORAGE_KEYS.enableCopyThread]) {
+    createMenuItem({
+      id: COPY_THREAD_MENU_ID,
+      title: chrome.i18n.getMessage('copyThreadMenuTitle') || 'Copy thread',
+      visible: Boolean(session[THREAD_OPEN_KEY]),
+    });
+  }
 }
 
 chrome.runtime.onInstalled.addListener(refreshContextMenu);
 chrome.runtime.onStartup.addListener(refreshContextMenu);
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' && changes[GX_STORAGE_KEYS.enablePermalink]) {
+  if (area === 'sync' && MENU_KEYS.some((key) => changes[key])) {
     refreshContextMenu();
   }
 });
 
+// Gmail tabs say whether a thread is open whenever that changes or the tab gets
+// focus, so Copy thread shows only on an open thread.
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type !== 'THREAD_STATE') return;
+  const open = Boolean(message.open);
+  chrome.storage.session.set({ [THREAD_OPEN_KEY]: open });
+  chrome.contextMenus.update(COPY_THREAD_MENU_ID, { visible: open }, () => void chrome.runtime.lastError);
+});
+
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId !== MENU_ID || !tab?.id) return;
+  if (!tab?.id) return;
+  if (info.menuItemId === COPY_THREAD_MENU_ID) {
+    await copyThread(tab);
+    return;
+  }
+  if (info.menuItemId !== MENU_ID) return;
 
   let data;
   try {
@@ -69,6 +92,18 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
+// The tab reads, copies and confirms the open thread itself: the worker has no
+// clipboard. Only a tab without the content script needs the worker.
+async function copyThread(tab) {
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: 'COPY_THREAD' });
+  } catch {
+    showReloadHint(tab.id);
+    return;
+  }
+  clearReloadHint(tab.id);
+}
+
 // A "!" on the toolbar icon of that tab, with the reason as its tooltip. It
 // goes away when the tab reloads (Chrome resets per-tab badges) or when a copy
 // works again.
@@ -77,7 +112,7 @@ function showReloadHint(tabId) {
   chrome.action.setBadgeText({ tabId, text: '!' });
   chrome.action.setTitle({
     tabId,
-    title: chrome.i18n.getMessage('reloadTabHint') || 'Reload this Gmail tab to copy permalinks',
+    title: chrome.i18n.getMessage('reloadTabHint') || 'Reload this Gmail tab to use its right-click menu',
   });
 }
 

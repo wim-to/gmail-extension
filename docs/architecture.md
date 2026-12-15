@@ -10,7 +10,9 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
          │ write                      read + onChanged               │ read + onChanged
 ┌────────┴────────┐          ┌──────────────────────┐        ┌──────┴───────────────────┐
 │ popup/          │          │ background.js         │        │ Gmail tab (content scripts)│
-│ popup.html/js   │          │ service worker        │◄──────►│ content.js  (permalink)   │
+│ popup.html/js   │          │ service worker        │◄──────►│ content.js  (permalink,   │
+│                 │          │                       │        │   thread), thread-text.js │
+│                 │          │                       │        │ gmail-key.js (page world) │
 │ settings UI     │          │ context menu,         │ tabs.  │ domains.js, favicon.js    │
 └─────────────────┘          │ buildPermalink()      │ send-  │ defaults.js, favicon.css  │
                              └──────────────────────┘ Message └──────────┬───────────────┘
@@ -47,9 +49,37 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 ### Context menu lifecycle
 
-`refreshContextMenu()` removes all items and recreates the entry only when `enable_permalink` is true. It runs on `onInstalled`, `onStartup` and whenever that key changes in sync storage. The menu is limited to `https://mail.google.com/*` via `documentUrlPatterns`.
+`refreshContextMenu()` removes all items and recreates **Copy permalink** when `enable_permalink` is true and **Copy thread** when `enable_copy_thread` is true. It runs on `onInstalled`, `onStartup` and whenever either key changes in sync storage. The menu is limited to `https://mail.google.com/*` via `documentUrlPatterns`.
 
-## Feature 2: Sender domain labels (`favicon.js`, `domains.js`)
+## Feature 2: Copy thread (`content.js`, `thread-text.js`, `gmail-key.js`)
+
+### Only on an open thread
+
+A context menu can't be changed while it opens, so the item is kept up to date beforehand. `content.js` sends `THREAD_STATE { open }` when the address changes (`hashchange`), when the tab gets focus or becomes visible, on load and on each right-click. The worker sets `visible` on `gmail-copy-thread` and keeps the state in `chrome.storage.session` (`thread_open`), so a rebuild after the worker was stopped keeps it. "Open" means the address names a thread, the same test as for permalinks. The menu is shared by all windows, so the last tab to report wins; a click without a thread still says so.
+
+### Flow
+
+1. **Menu click**: the worker sends `COPY_THREAD` to the tab. No content script: the reload hint on the toolbar icon, as for permalinks.
+2. **Find the thread**: the visible subject heading (`h2[data-legacy-thread-id]`) gives the hex thread id and the subject. Gmail keeps earlier threads in the page, hidden, so a heading without a layout box doesn't count.
+3. **Read it** (below), put the subject on the first line, copy, and show "Thread copied".
+
+### Reading the thread
+
+| Source | How | When |
+|---|---|---|
+| Gmail's print view | `fetch('<mailbox>/?ik=<key>&view=pt&search=all&th=<threadId>&dsqt=1')`, same origin, `redirect: 'error'`. `dsqt=1` shows quoted text, which the print view otherwise replaces with "[Quoted text hidden]". `gxHtmlToText` turns the markup into text as a string (Gmail's Trusted Types block `DOMParser`), dropping the page header and anything a sender hid with an inline `display:none` | First choice: every message, collapsed ones and quoted text included |
+| The open page | Each visible message body (`div.a3s`) with its sender (`span.gD`) and date (`span.g3`) | When the print view fails; collapsed messages and trimmed quotes are missing |
+
+The print view needs Gmail's session key (`ik`), which only Gmail's own scripts hold (`GLOBALS[9]`). `gmail-key.js` runs in the page's world (`"world": "MAIN"` in the manifest) and answers a `gx-ik-request` DOM event with a `gx-ik` event; both are synchronous, so `getGmailKey()` has the answer right after dispatching.
+
+### Message protocol
+
+| Direction | `type` | Payload | Response |
+|---|---|---|---|
+| tab → worker | `THREAD_STATE` | `open` | none |
+| worker → tab | `COPY_THREAD` | none | `{ ok }` after reading, copying and the toast |
+
+## Feature 3: Sender domain labels (`favicon.js`, `domains.js`)
 
 `favicon.js` is an IIFE with private state: `excludedDomains` (a `Set`) and `enabled`. The two functions that turn an address into a domain are in `domains.js`, without any page access, so the tests can run them.
 
@@ -72,7 +102,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 `storage.onChanged` (sync area, any of the three relevant keys) removes every chip, reloads settings and re-injects. The popup therefore takes effect immediately in every open Gmail tab.
 
-## Feature 3: Dark mode (Gmail Auto Dark Mode)
+## Feature 4: Dark mode (Gmail Auto Dark Mode)
 
 Dark mode is [Gmail Auto Dark Mode](https://github.com/renefs/gmail-auto-dark-mode) v1.0.9, bundled as `vendor/gmail-auto-dark-mode/content.js`. While the system is dark, it puts a filter on `<html>` (`invert(1) hue-rotate(180deg) brightness(1.2) contrast(0.85) saturate(1.1)`) and applies the exact inverse chain to images, video, canvas, SVG and background images, so they keep their real colours.
 
@@ -97,7 +127,7 @@ The vendored script tags Gmail's monochrome icons (gstatic sprites with a dark c
 
 Also registered as `options_ui`. Three WAI-ARIA tabs:
 
-- **Permalink**: one switch.
+- **Menu**: two switches, Copy permalink and Copy thread.
 - **Sender labels**: a switch plus two textareas (`favicon_exclude_services`, `favicon_exclude_custom`).
 - **Dark mode**: one switch, stored on change as `'auto'` or `'off'`.
 
@@ -112,6 +142,9 @@ Switches persist on change and revert visually if `storage.sync.set` fails. A fa
 | `favicon_exclude_services` | string[] | 61 provider domains in `defaults.js` |
 | `favicon_exclude_custom` | string[] | `[]` |
 | `dark_mode` | `'auto'` \| `'off'` | `'auto'` |
+| `enable_copy_thread` | boolean | `true` |
+
+`chrome.storage.session` holds `thread_open`, the last thread state a Gmail tab reported.
 
 Version 1.3 stored `'system'` or `'dark'`; `gxNormaliseDarkMode` reads anything other than `'off'` as `'auto'`.
 

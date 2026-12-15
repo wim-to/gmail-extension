@@ -1,4 +1,5 @@
-// Popup / options page: three tabs. Permalink holds the context-menu toggle.
+// Popup / options page: three tabs. Menu holds the toggles of the two
+// context-menu items, Copy permalink and Copy thread.
 // Sender labels exposes its toggle plus the two editable exclusion lists.
 // Dark mode turns on Gmail dark mode that follows the system. All persisted to
 // chrome.storage.sync.
@@ -11,6 +12,7 @@ const saveBtn = document.getElementById('save');
 const permalinkToggle = document.getElementById('enable-permalink');
 const senderLabelToggle = document.getElementById('enable-sender-label');
 const darkModeToggle = document.getElementById('enable-dark-mode');
+const copyThreadToggle = document.getElementById('enable-copy-thread');
 
 function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || '';
@@ -125,8 +127,11 @@ function load() {
       [GX_STORAGE_KEYS.enableSenderLabel]:
         GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enableSenderLabel],
       [GX_STORAGE_KEYS.darkMode]: GX_DEFAULT_DARK_MODE,
+      [GX_STORAGE_KEYS.enableCopyThread]:
+        GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enableCopyThread],
     },
     (stored) => {
+      copyThreadToggle.checked = Boolean(stored[GX_STORAGE_KEYS.enableCopyThread]);
       darkModeToggle.checked =
         gxNormaliseDarkMode(stored[GX_STORAGE_KEYS.darkMode]) === 'auto';
       servicesEl.value = listToLines(stored[GX_STORAGE_KEYS.services]);
@@ -164,6 +169,7 @@ function bindToggle(toggle, key) {
 }
 bindToggle(permalinkToggle, GX_STORAGE_KEYS.enablePermalink);
 bindToggle(senderLabelToggle, GX_STORAGE_KEYS.enableSenderLabel);
+bindToggle(copyThreadToggle, GX_STORAGE_KEYS.enableCopyThread);
 
 // Stored as 'auto' / 'off' rather than a boolean, so the setting written by
 // version 1.3 keeps its meaning.

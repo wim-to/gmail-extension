@@ -50,6 +50,7 @@ Click in any open Gmail tab and press **F5**. Content scripts are only injected 
 
 1. In the Gmail inbox, grey chips such as `acme.com` appear before subjects of non-free-mail senders.
 2. Open an email, right-click the message text, and click **Copy permalink**. A "Permalink copied" toast appears bottom-left.
+3. Right-click again and click **Copy thread**. A "Thread copied" toast appears.
 
 ## Developer install
 

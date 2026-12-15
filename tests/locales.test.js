@@ -32,7 +32,7 @@ test('placeholders are the same in every language', () => {
 });
 
 // Chrome refuses a manifest description over 132 characters.
-test('the description fits Chrome\'s limit and names all three features', () => {
+test('the description fits Chrome\'s limit and names dark mode', () => {
   for (const locale of LOCALES) {
     const text = messages[locale].extensionDescription.message;
     assert.ok(text.length <= 132, `${locale}: ${text.length} characters`);

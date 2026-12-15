@@ -68,6 +68,54 @@ test('a tab without the page script gets the reload hint, a working tab loses it
   assert.deepEqual((await fine.click({})).badges, ['']);
 });
 
+// --- Copy thread ---
+
+async function menusFor(stored, session = {}) {
+  const chrome = fakeChrome(stored, session);
+  const { evaluate } = load(['background.js'], { chrome });
+  await evaluate('refreshContextMenu()');
+  return chrome.contextMenus.menus.map(({ id, title, visible }) => ({ id, title, visible }));
+}
+
+test('Copy thread sits next to Copy permalink, hidden until a thread is open', async () => {
+  assert.deepEqual(await menusFor({}), [
+    { id: 'gmail-copy-permalink', title: 'Copy permalink', visible: undefined },
+    { id: 'gmail-copy-thread', title: 'Copy thread', visible: false },
+  ]);
+  const open = await menusFor({}, { thread_open: true });
+  assert.equal(open[1].visible, true);
+  assert.deepEqual(await menusFor({ enable_copy_thread: false }), [
+    { id: 'gmail-copy-permalink', title: 'Copy permalink', visible: undefined },
+  ]);
+});
+
+test('the menu follows the thread state the tab reports', async () => {
+  const chrome = fakeChrome();
+  const { evaluate } = load(['background.js'], { chrome });
+  await evaluate('refreshContextMenu()');
+  const [onMessage] = chrome.runtime.onMessage.listeners;
+  const item = () => chrome.contextMenus.menus.find((m) => m.id === 'gmail-copy-thread');
+  onMessage({ type: 'THREAD_STATE', open: true });
+  assert.equal(item().visible, true);
+  onMessage({ type: 'THREAD_STATE', open: false });
+  assert.equal(item().visible, false);
+});
+
+test('Copy thread asks the tab to copy, and a tab without the page script gets the reload hint', async () => {
+  const fine = worker(() => THREAD);
+  const { sent } = await fine.click({ menuItemId: 'gmail-copy-thread' });
+  assert.deepEqual(sent.map((m) => m.type), ['COPY_THREAD']);
+  const chrome = fakeChrome();
+  const badges = [];
+  chrome.tabs.sendMessage = async () => {
+    throw new Error('Receiving end does not exist.');
+  };
+  chrome.action.setBadgeText = (details) => badges.push(details.text);
+  load(['background.js'], { chrome });
+  await chrome.contextMenus.onClicked.listeners[0]({ menuItemId: 'gmail-copy-thread', frameId: 0 }, { id: 7 });
+  assert.deepEqual(badges, ['!']);
+});
+
 test('other menu items are ignored', async () => {
   const { click } = worker(() => THREAD);
   const { sent } = await click({ menuItemId: 'something-else' });

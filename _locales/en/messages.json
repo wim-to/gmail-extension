@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copy permalinks to Gmail threads, see each sender's domain as a label, and get a dark mode that follows your device."
+    "message": "Copy permalinks and whole threads, see each sender's domain as a label, and get a dark mode that follows your device."
   },
   "contextMenuTitle": {
     "message": "Copy permalink"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Right-click inside an open email to copy its permalink"
-  },
-  "tabPermalink": {
-    "message": "Permalink"
   },
   "tabLabels": {
     "message": "Sender labels"
@@ -89,6 +86,33 @@
     "message": "Gmail's dark version comes from Gmail Auto Dark Mode, an open-source extension that inverts the page. Images keep their real colours."
   },
   "reloadTabHint": {
-    "message": "Reload this Gmail tab to copy permalinks"
+    "message": "Reload this Gmail tab to use its right-click menu"
+  },
+  "tabMenu": {
+    "message": "Menu"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Copy thread"
+  },
+  "enableCopyThread": {
+    "message": "Copy thread"
+  },
+  "enableCopyThreadHint": {
+    "message": "Adds Copy thread to the right-click menu in an open email"
+  },
+  "copyThreadHelp": {
+    "message": "Copies every message of the thread as plain text, quoted text and collapsed messages included, ready to paste anywhere. Attachments are left out."
+  },
+  "toastThreadCopied": {
+    "message": "Thread copied"
+  },
+  "toastNoThread": {
+    "message": "Open an email first, then right-click it"
+  },
+  "toastThreadReadFailed": {
+    "message": "Could not read this thread"
+  },
+  "toastThreadCopyFailed": {
+    "message": "Could not copy the thread"
   }
 }

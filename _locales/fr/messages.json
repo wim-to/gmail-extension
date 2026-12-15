@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Permaliens vers les fils Gmail, domaine de l'expéditeur en libellé et mode sombre qui suit votre appareil."
+    "message": "Copiez permaliens et fils entiers, voyez le domaine de chaque expéditeur et un mode sombre qui suit votre appareil."
   },
   "contextMenuTitle": {
     "message": "Copier le permalien"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Faites un clic droit dans un e-mail ouvert pour copier son permalien"
-  },
-  "tabPermalink": {
-    "message": "Permalien"
   },
   "tabLabels": {
     "message": "Libellés"
@@ -89,6 +86,33 @@
     "message": "La version sombre de Gmail vient de Gmail Auto Dark Mode, une extension open source qui inverse la page. Les images gardent leurs vraies couleurs."
   },
   "reloadTabHint": {
-    "message": "Rechargez cet onglet Gmail pour copier des permaliens"
+    "message": "Rechargez cet onglet Gmail pour utiliser son menu contextuel"
+  },
+  "tabMenu": {
+    "message": "Menu"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Copier le fil"
+  },
+  "enableCopyThread": {
+    "message": "Copier le fil"
+  },
+  "enableCopyThreadHint": {
+    "message": "Ajoute Copier le fil au menu contextuel d'un e-mail ouvert"
+  },
+  "copyThreadHelp": {
+    "message": "Copie chaque message du fil en texte brut, texte cité et messages réduits compris, prêt à coller partout. Sans les pièces jointes."
+  },
+  "toastThreadCopied": {
+    "message": "Fil copié"
+  },
+  "toastNoThread": {
+    "message": "Ouvrez d'abord un e-mail, puis faites un clic droit dedans"
+  },
+  "toastThreadReadFailed": {
+    "message": "Impossible de lire ce fil"
+  },
+  "toastThreadCopyFailed": {
+    "message": "Impossible de copier le fil"
   }
 }

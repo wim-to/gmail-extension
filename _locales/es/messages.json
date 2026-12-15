@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copia enlaces permanentes a hilos de Gmail, muestra el dominio del remitente como etiqueta y sigue el modo oscuro del dispositivo."
+    "message": "Copia enlaces permanentes e hilos enteros, ve el dominio de cada remitente y un modo oscuro que sigue a tu dispositivo."
   },
   "contextMenuTitle": {
     "message": "Copiar enlace permanente"
@@ -16,9 +16,6 @@
   },
   "toastNoMessage": {
     "message": "Haz clic con el botón derecho dentro de un correo abierto para copiar su enlace permanente"
-  },
-  "tabPermalink": {
-    "message": "Enlace permanente"
   },
   "tabLabels": {
     "message": "Etiquetas"
@@ -89,6 +86,33 @@
     "message": "La versión oscura de Gmail procede de Gmail Auto Dark Mode, una extensión de código abierto que invierte la página. Las imágenes conservan sus colores reales."
   },
   "reloadTabHint": {
-    "message": "Recarga esta pestaña de Gmail para copiar enlaces permanentes"
+    "message": "Vuelve a cargar esta pestaña de Gmail para usar su menú contextual"
+  },
+  "tabMenu": {
+    "message": "Menú"
+  },
+  "copyThreadMenuTitle": {
+    "message": "Copiar hilo"
+  },
+  "enableCopyThread": {
+    "message": "Copiar hilo"
+  },
+  "enableCopyThreadHint": {
+    "message": "Añade Copiar hilo al menú contextual de un correo abierto"
+  },
+  "copyThreadHelp": {
+    "message": "Copia cada mensaje del hilo como texto sin formato, con el texto citado y los mensajes contraídos, listo para pegar. Sin adjuntos."
+  },
+  "toastThreadCopied": {
+    "message": "Hilo copiado"
+  },
+  "toastNoThread": {
+    "message": "Abre primero un correo y luego haz clic derecho en él"
+  },
+  "toastThreadReadFailed": {
+    "message": "No se pudo leer este hilo"
+  },
+  "toastThreadCopyFailed": {
+    "message": "No se pudo copiar el hilo"
   }
 }
