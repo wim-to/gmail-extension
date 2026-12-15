@@ -17,22 +17,6 @@
   const LABEL_CLASS = 'gx-domain-label';
   const DEBOUNCE_MS = 150;
 
-  // Second-level public suffixes where the registrable domain is the last three
-  // labels (e.g. yahoo.co.uk), not the last two. Not exhaustive: it's a small
-  // heuristic covering the common cases, including the .co.uk default exclusion.
-  const MULTI_PART_TLDS = new Set([
-    'co.uk', 'org.uk', 'me.uk', 'ltd.uk', 'plc.uk', 'net.uk', 'sch.uk', 'ac.uk', 'gov.uk',
-    'co.jp', 'or.jp', 'ne.jp', 'ac.jp', 'go.jp',
-    'com.au', 'net.au', 'org.au', 'edu.au', 'gov.au',
-    'co.nz', 'net.nz', 'org.nz',
-    'co.za', 'org.za',
-    'com.br', 'net.br', 'org.br',
-    'co.in', 'net.in', 'org.in',
-    'com.cn', 'net.cn', 'org.cn',
-    'com.mx', 'com.ar', 'com.tr', 'com.sg', 'com.hk', 'com.tw', 'com.my',
-    'co.kr', 'or.kr',
-  ]);
-
   // Exclusion lists are merged into this set at runtime. Until storage loads we
   // keep the defaults so the first injection pass already behaves sanely.
   let excludedDomains = new Set(GX_DEFAULT_EXCLUDE_SERVICES);
@@ -95,24 +79,6 @@
     });
   });
 
-  function domainFromEmail(email) {
-    if (!email) return null;
-    const at = email.lastIndexOf('@');
-    if (at === -1) return null;
-    const domain = email.slice(at + 1).trim().toLowerCase();
-    return domain || null;
-  }
-
-  // Collapse a subdomain to its registrable ("main") domain, so a sender at
-  // mail.example.com is shown and looked up as example.com.
-  function registrableDomain(domain) {
-    const parts = domain.split('.');
-    if (parts.length <= 2) return domain;
-    const lastTwo = parts.slice(-2).join('.');
-    if (MULTI_PART_TLDS.has(lastTwo)) return parts.slice(-3).join('.');
-    return lastTwo;
-  }
-
   function faviconUrl(domain) {
     return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
   }
@@ -143,9 +109,9 @@
   // Exclusions are matched against both the full domain and the registrable one,
   // so a user can exclude either "example.com" or a specific "sub.example.com".
   function usableDomain(email) {
-    const full = domainFromEmail(email);
+    const full = gxDomainFromEmail(email);
     if (!full) return null;
-    const root = registrableDomain(full);
+    const root = gxRegistrableDomain(full);
     if (excludedDomains.has(full) || excludedDomains.has(root)) return null;
     return root;
   }

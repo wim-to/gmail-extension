@@ -20,13 +20,13 @@ Behaviour to know:
 - It opens the thread in the **same Google account** you copied it from, even with several accounts signed in.
 - It only works for people who have that thread in their own mailbox; it does not share the email.
 - It keeps working after the thread is archived or moved to another label.
-- Right-clicking in the message **list** (not inside an open message) shows "Right-click inside an open email to copy its permalink".
+- Right-clicking in the message **list** (not inside an open message) shows "Right-click inside an open email to copy its permalink". So does a right-click in Chat or another panel inside Gmail.
 
 ## Sender domain labels
 
 Works automatically. Each subject in the list, and the label strip of an open conversation, starts with a grey chip: favicon + domain.
 
-- Subdomains collapse to the main domain: `news@mail.acme.com` → `acme.com`; `x@shop.example.co.uk` → `example.co.uk`.
+- Subdomains collapse to the main domain: `news@mail.acme.com` → `acme.com`; `x@shop.example.co.uk` → `example.co.uk`; `x@shop.example.com.pl` → `example.com.pl`.
 - In a thread, the chip shows the first non-excluded participant, so a thread you started still shows the external party.
 - No chip appears when every participant is excluded (e.g. only `gmail.com` addresses).
 - A domain without a favicon shows text only.
@@ -50,11 +50,13 @@ One switch. Off removes **Copy permalink** from the right-click menu immediately
 | Control | Effect |
 |---|---|
 | Switch | Turns chips on/off in all open Gmail tabs immediately |
-| **Excluded email services** | Free/shared providers that never get a chip. Pre-filled with 21 domains (`gmail.com`, `outlook.com`, `yahoo.co.uk`, `proton.me`, …). **Reset to defaults** restores the list (then click **Save**). |
+| **Excluded email services** | Free/shared providers that never get a chip. Pre-filled with 61 domains: the big free services (`gmail.com`, `outlook.com`, `yahoo.co.uk`, `proton.me`, `gmx.de`, …) and internet providers' mailboxes (`telenet.be`, `ziggo.nl`, `orange.fr`, …). A list you saved earlier stays as it is; **Reset to defaults** brings in the new entries. **Reset to defaults** restores the list (then click **Save**). |
 | **Excluded custom domains** | Your own additions, e.g. your company's domain |
 | **Save** (or Ctrl/Cmd+S) | Stores both lists; enabled only when there are unsaved changes |
 
 Input is forgiving: one entry per line, or separated by commas, semicolons or spaces. You may paste `jane@mycompany.com` or `https://mycompany.com/about`; only `mycompany.com` is kept, duplicates are dropped, and the box is rewritten with what was saved.
+
+If a setting can't be saved, a red bar under the tabs says why and the switch goes back to what is stored.
 
 Excluding `example.com` hides chips for all its subdomains. Excluding `sub.example.com` hides only senders whose full domain is exactly that.
 
@@ -72,7 +74,7 @@ One switch. On, Gmail follows the device's light or dark setting; off, Gmail sta
 | No chips at all | Check the Sender labels switch; check the domain isn't in either exclusion list; reload Gmail |
 | Chip shows the wrong company in a thread | Usually a thread with several external parties: the first non-excluded participant wins. Exclude the unwanted domain. |
 | Gmail doesn't follow the system | Check the Dark mode switch is on; check Chrome itself isn't forced to light or dark under Settings → Appearance → Mode |
-| Something stopped working after a Gmail redesign | The extension depends on Gmail's page structure. Check the [issue tracker](https://github.com/impca201/gmail-extension/issues) and install the newest version. |
+| Something stopped working after a Gmail redesign | The extension depends on Gmail's page structure. Check the [issue tracker](https://github.com/wim-to/gmail-extension/issues) and install the newest version. |
 
 ## Privacy
 

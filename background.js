@@ -54,7 +54,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   clearReloadHint(tab.id);
 
   try {
-    if (!data?.token) {
+    // The page script only sees right-clicks in Gmail's own page. After one in a
+    // frame Gmail embeds (Chat, a side panel) it still holds the email that was
+    // right-clicked before, so that answer is not about this click.
+    if (info.frameId || !data?.token) {
       await chrome.tabs.sendMessage(tab.id, { type: 'NO_PERMALINK' });
       return;
     }

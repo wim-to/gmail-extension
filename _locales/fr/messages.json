@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copiez des permaliens vers les fils Gmail et étiquetez les conversations avec le domaine de l'expéditeur."
+    "message": "Permaliens vers les fils Gmail, domaine de l'expéditeur en libellé et mode sombre qui suit votre appareil."
   },
   "contextMenuTitle": {
     "message": "Copier le permalien"
@@ -51,7 +51,7 @@
     "message": "Domaines personnalisés exclus"
   },
   "resetDefaults": {
-    "message": "Par défaut"
+    "message": "Réinitialiser"
   },
   "customPlaceholder": {
     "message": "ex. exemple.fr"

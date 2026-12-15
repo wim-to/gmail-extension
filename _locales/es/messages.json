@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copia enlaces permanentes a hilos de Gmail y etiqueta las conversaciones con el dominio del remitente."
+    "message": "Copia enlaces permanentes a hilos de Gmail, muestra el dominio del remitente como etiqueta y sigue el modo oscuro del dispositivo."
   },
   "contextMenuTitle": {
     "message": "Copiar enlace permanente"

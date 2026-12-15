@@ -1,8 +1,16 @@
-# Baseline (gmail-extension)
+# Baseline (gmail-extension, audit 2026-12-15)
 
-- CI on `main`: green (checked by the lead). The repo has no test suite, no package.json and no build step.
-- Local gates run: none exist. Checks I did instead:
-  - Locale key sets of `_locales/{en,nl,de,fr,es,it}/messages.json`: all 6 identical (no key missing in any language); every `data-i18n*` key in `popup/popup.html` and every `getMessage` key in JS exists.
-  - Grep for `innerHTML`, `insertAdjacentHTML`, `outerHTML`, `eval`, `Function(` in own code and the vendored script: no hits.
-  - `git log --all -p` for token-like strings (ghp_, AIza, AKIA, private keys): no hits.
-  - Playwright render of the popup: 12 combinations (en/de x light/dark x 320/360/900 px) x 3 tabs, no horizontal overflow beyond the fixed 360 px body.
+The repository had no test suite, no package.json, no build step and no GitHub workflow at the start (`main` at `2a34939`, the audit of 2026-12-04; no code changed since).
+
+| Gate | Baseline | Final |
+| --- | --- | --- |
+| Tests (`node --test`) | none existed | 22 pass, 0 fail |
+| Syntax (`node --check` on every script) | pass | pass |
+| Locale keys identical in 6 languages | pass (29 keys) | pass (29 keys), now a test |
+| Real Chromium with the extension loaded, stand-in Gmail page: console errors | none (one 404 from the deliberate "no favicon" case) | same |
+| GitHub checks | none configured | none configured |
+
+How the checks were run:
+
+- Unit tests: `node --test` in the repository folder (Node.js 22 here, nothing installed).
+- Browser pass: Playwright driving Chromium with `--load-extension`, every request answered locally (a stand-in `mail.google.com` page, a stand-in favicon) and a dead proxy for everything else, so nothing reached Google. Popup: `chrome-extension://<id>/popup/popup.html`, 6 languages, light and dark, 3 tabs (`screens/`), plus the unsaved, saved and failed-save states and keyboard use.

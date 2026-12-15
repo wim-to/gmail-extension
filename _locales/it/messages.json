@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Copia i permalink ai thread di Gmail ed etichetta le conversazioni con il dominio del mittente."
+    "message": "Copia i permalink ai thread di Gmail, mostra il dominio del mittente come etichetta e segue la modalità scura del dispositivo."
   },
   "contextMenuTitle": {
     "message": "Copia permalink"

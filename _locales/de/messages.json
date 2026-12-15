@@ -3,7 +3,7 @@
     "message": "Gmail Extension"
   },
   "extensionDescription": {
-    "message": "Permalinks zu Gmail-Threads kopieren und Unterhaltungen mit der Domain des Absenders kennzeichnen."
+    "message": "Permalinks zu Gmail-Threads kopieren, die Domain des Absenders als Label anzeigen und dem Dunkelmodus deines Geräts folgen."
   },
   "contextMenuTitle": {
     "message": "Permalink kopieren"
@@ -15,7 +15,7 @@
     "message": "Permalink konnte nicht kopiert werden"
   },
   "toastNoMessage": {
-    "message": "Klicken Sie mit der rechten Maustaste in eine geöffnete E-Mail, um ihren Permalink zu kopieren"
+    "message": "Klicke mit der rechten Maustaste in eine geöffnete E-Mail, um ihren Permalink zu kopieren"
   },
   "tabPermalink": {
     "message": "Permalink"
@@ -51,7 +51,7 @@
     "message": "Eigene ausgeschlossene Domains"
   },
   "resetDefaults": {
-    "message": "Standard"
+    "message": "Zurücksetzen"
   },
   "customPlaceholder": {
     "message": "z. B. beispiel.de"
@@ -83,7 +83,7 @@
     "message": "Dunkelmodus"
   },
   "enableDarkModeHint": {
-    "message": "Dunkel, wenn Ihr Gerät den Dunkelmodus nutzt, sonst hell"
+    "message": "Dunkel, wenn dein Gerät den Dunkelmodus nutzt, sonst hell"
   },
   "darkModeHelp": {
     "message": "Die dunkle Version von Gmail stammt von Gmail Auto Dark Mode, einer Open-Source-Erweiterung, die die Seite invertiert. Bilder behalten ihre echten Farben."
