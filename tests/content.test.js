@@ -4,10 +4,13 @@ const { load, fakeChrome } = require('./helpers');
 
 // content.js with a stand-in page: the address, the title and, for Copy thread,
 // the subject headings of open threads ({ id, text, visible }).
-function page({ hash = '', pathname = '/mail/u/0/', title = 'Inbox - me@example.com - Gmail', headings = [], chrome = fakeChrome() } = {}) {
+function page({ hash = '', pathname = '/mail/u/0/', title = 'Inbox - me@example.com - Gmail', headings = [], chrome = fakeChrome(), visibilityState = 'visible' } = {}) {
+  const listeners = {};
   const document = {
     title,
-    addEventListener: () => {},
+    visibilityState,
+    listeners,
+    addEventListener: (type, fn) => { listeners[type] = fn; },
     querySelector: () => null,
     querySelectorAll: (selector) =>
       selector === 'h2[data-legacy-thread-id]'
@@ -83,6 +86,18 @@ test('the tab tells the worker whether a thread is open, and again when it chang
   assert.equal(sent.length, 1, 'no repeat while nothing changed');
   tab.evaluate('location.hash = "#inbox"; reportThreadState(false)');
   assert.deepEqual(sent[1], { type: 'THREAD_STATE', open: false });
+});
+
+test('a tab in the background leaves the shared menu alone, a right-click sets it right', () => {
+  const sent = [];
+  const chrome = fakeChrome();
+  chrome.runtime.sendMessage = async (message) => sent.push({ ...message });
+  const tab = page({ hash: '#inbox', chrome, visibilityState: 'hidden' });
+  assert.deepEqual(sent, [], 'restored in the background');
+  tab.evaluate('document.visibilityState = "visible"; document.listeners.visibilitychange()');
+  assert.equal(sent.length, 1);
+  tab.evaluate('document.listeners.contextmenu({ target: null })');
+  assert.equal(sent.length, 2, 'another tab may have changed the menu since');
 });
 
 test('reads the account number from the address', () => {

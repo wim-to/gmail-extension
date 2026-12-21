@@ -80,3 +80,13 @@ Nothing guarded the permalink rules from #27, the domain logic or the six transl
 
 ## Could not check
 Live Gmail: the selectors `.xT`, `.yi`, `.ahR`, thread-id formats for Chat and spaces, which Gmail panels are frames on `mail.google.com`, how the dark theme looks on the real page. Chrome's permission warning text. A real toolbar popup window (its 600 px limit is from Chrome's documentation). Whether `github.com/impca201/gmail-extension` still forwards.
+
+## Third run, 2026-12-22
+
+| Id | Title | Severity | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| G-12 | A pasted `www.` address in the exclusions never matches a sender | Medium | CONFIRMED, failing test first | FIXED |
+| G-13 | An excluded subdomain does not cover the domains below it | Low | CONFIRMED, failing test first | FIXED |
+| G-14 | A Gmail tab loading in the background hides or shows Copy thread for the tab in use | Medium | CONFIRMED, failing test first | FIXED |
+
+Checked for this run: data between accounts. The permalink and the copied thread come from the tab that was right-clicked, with that tab's own account number and address; nothing about an email is stored or synced, only the switches and the two domain lists. G-1 and G-5 are unchanged and still Low.

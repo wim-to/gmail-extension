@@ -33,26 +33,6 @@ function localize() {
   }
 }
 
-// Accept pasted addresses or URLs as well as bare domains, and drop
-// duplicates, so what gets stored always matches how domains are compared.
-function linesToList(text) {
-  const domains = text
-    .split(/[\n,;\s]+/)
-    .map((entry) =>
-      entry
-        .trim()
-        .toLowerCase()
-        .replace(/^[a-z]+:\/\//, '')
-        // Path and query go first: an "@" further on (…?u=a@b.com) is not the host.
-        .replace(/[/?#].*$/, '')
-        .replace(/^.*@/, '')
-        .replace(/:.*$/, '')
-        .replace(/\.$/, '')
-    )
-    .filter(Boolean);
-  return [...new Set(domains)];
-}
-
 function listToLines(list) {
   return (Array.isArray(list) ? list : []).join('\n');
 }
@@ -107,7 +87,7 @@ function setError(message) {
 let savedSnapshot = '';
 
 function currentSnapshot() {
-  return JSON.stringify([linesToList(servicesEl.value), linesToList(customEl.value)]);
+  return JSON.stringify([gxDomainList(servicesEl.value), gxDomainList(customEl.value)]);
 }
 
 function updateDirtyState() {
@@ -181,8 +161,8 @@ darkModeToggle.addEventListener('change', () => {
 });
 
 function save() {
-  const services = linesToList(servicesEl.value);
-  const custom = linesToList(customEl.value);
+  const services = gxDomainList(servicesEl.value);
+  const custom = gxDomainList(customEl.value);
   persist(
     { [GX_STORAGE_KEYS.services]: services, [GX_STORAGE_KEYS.custom]: custom },
     () => {

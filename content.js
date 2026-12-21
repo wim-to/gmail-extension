@@ -161,7 +161,8 @@ function getOpenThread() {
 }
 
 // Tells the worker whether a thread is open, so Copy thread shows only then.
-// The menu is shared by all tabs, so a tab says it again when it gets focus.
+// The menu is shared by all tabs, so a tab says it again when it gets focus
+// or a right-click, and a tab that loads in the background says nothing.
 let reportedThreadOpen = null;
 function reportThreadState(force) {
   const open = getTokenFromUrl() !== null;
@@ -179,7 +180,7 @@ window.addEventListener('focus', () => reportThreadState(true));
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') reportThreadState(true);
 });
-reportThreadState(true);
+if (document.visibilityState === 'visible') reportThreadState(true);
 
 // Gmail's session key lives in the page's own scripts, out of this script's
 // reach; gmail-key.js answers from the page world. Both events are synchronous.
@@ -258,7 +259,7 @@ async function copyThread() {
 }
 
 document.addEventListener('contextmenu', (event) => {
-  reportThreadState(false);
+  reportThreadState(true);
   const messageEl = findMessageElement(event.target);
   if (!messageEl) {
     lastRightClickedMessage = null;

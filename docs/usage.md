@@ -68,7 +68,7 @@ Input is forgiving: one entry per line, or separated by commas, semicolons or sp
 
 If a setting can't be saved, a red bar under the tabs says why and the switch goes back to what is stored.
 
-Excluding `example.com` hides chips for all its subdomains. Excluding `sub.example.com` hides only senders whose full domain is exactly that.
+Excluding `example.com` hides chips for all its subdomains. Excluding `sub.example.com` hides that one and everything below it, not the rest of `example.com`. You can paste an email address or a web address; only its domain is kept.
 
 ### Dark mode tab
 

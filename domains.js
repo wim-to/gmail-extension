@@ -1,6 +1,6 @@
 // Domain helpers for the sender labels. Plain functions with no page access, so
 // they can be tested on their own (tests/domains.test.js). Loaded in Gmail just
-// before favicon.js, which shares this scope.
+// before favicon.js and in the popup before popup.js, which share this scope.
 
 // Second-level public suffixes where the registrable domain is the last three
 // labels (yahoo.co.uk), not the last two. A hand-kept list of the common ones
@@ -51,4 +51,30 @@ function gxRegistrableDomain(domain) {
   const lastTwo = parts.slice(-2).join('.');
   if (GX_MULTI_PART_SUFFIXES.has(lastTwo)) return parts.slice(-3).join('.');
   return lastTwo;
+}
+
+// The domains in a text: bare ones, pasted addresses and pasted links, without
+// duplicates. "www." goes, because nobody sends mail from there.
+function gxDomainList(text) {
+  const domains = text
+    .split(/[\n,;\s]+/)
+    .map((entry) =>
+      entry
+        .toLowerCase()
+        .replace(/^[a-z]+:\/\//, '')
+        // Path and query go first: an "@" further on (…?u=a@b.com) is not the host.
+        .replace(/[/?#].*$/, '')
+        .replace(/^.*@/, '')
+        .replace(/:.*$/, '')
+        .replace(/\.$/, '')
+        .replace(/^www\.(?=.+\.)/, '')
+    )
+    .filter(Boolean);
+  return [...new Set(domains)];
+}
+
+// Whether the domain, or one it belongs to, is in the set.
+function gxIsExcluded(domain, excluded) {
+  const parts = domain.split('.');
+  return parts.some((_, i) => excluded.has(parts.slice(i).join('.')));
 }

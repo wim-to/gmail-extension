@@ -100,3 +100,8 @@ Started as a small take on [Open in AI Agent for Gmail](https://openinaiagent.co
 - **Wording.** German mixed "Sie" and "du"; it is "du" throughout, like "je" in Dutch. The reset button was a noun in German and French ("Standard", "Par défaut") and is a verb now, as in the other languages. The description on the extensions page names dark mode too.
 - **Tests without a build.** `tests/` runs on Node's built-in runner (`node --test`): the scripts are loaded into a `vm` sandbox with stand-ins for `chrome.*`. That needed the two pure domain functions outside `favicon.js`'s closure, hence `domains.js`. Not added: a GitHub workflow to run them on every pull request (proposed to the owner).
 - **Not changed:** the dark theme's short wait for the stored setting (G-3). Measured in Chromium with the extension loaded, the theme is in place 16 ms after the page starts, before the first paint. Treating "not read yet" as "on" would flash a dark page at people who turned dark mode off.
+
+## Fixes from the third full audit (2026-12-22)
+
+- **A pasted web address is excluded for real.** `https://www.example.com` was stored as `www.example.com`, which no sender uses, so the label stayed. "www." is dropped now, also from lists saved earlier. An excluded domain covers everything below it, where before only the exact and the main domain counted.
+- **A Gmail tab in the background no longer changes the menu.** The menu is shared by all tabs. A tab that loaded in the background (restored windows) could hide **Copy thread** in the tab in use, and a right-click did not put it right. Only a visible tab reports on load, and every right-click reports again.

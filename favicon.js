@@ -27,10 +27,9 @@
     // that aren't strings instead of throwing and leaving the feature dead.
     const asList = (value) => (Array.isArray(value) ? value : []);
     const merged = [...asList(services), ...asList(custom)]
-      .filter((d) => typeof d === 'string')
-      .map((d) => d.trim().toLowerCase())
-      .filter(Boolean);
-    excludedDomains = new Set(merged);
+      .filter((d) => typeof d === 'string');
+    // Cleaned again: older versions stored a pasted "www." as it was.
+    excludedDomains = new Set(gxDomainList(merged.join('\n')));
   }
 
   function removeAllChips() {
@@ -106,14 +105,11 @@
   }
 
   // Resolve an address to the registrable domain to display, or null if excluded.
-  // Exclusions are matched against both the full domain and the registrable one,
-  // so a user can exclude either "example.com" or a specific "sub.example.com".
+  // Excluding "example.com" covers all its subdomains, "sub.example.com" only that one.
   function usableDomain(email) {
     const full = gxDomainFromEmail(email);
     if (!full) return null;
-    const root = gxRegistrableDomain(full);
-    if (excludedDomains.has(full) || excludedDomains.has(root)) return null;
-    return root;
+    return gxIsExcluded(full, excludedDomains) ? null : gxRegistrableDomain(full);
   }
 
   // An element Gmail keeps in the DOM but hidden (e.g. a previously-opened

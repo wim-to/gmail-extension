@@ -81,7 +81,7 @@ The print view needs Gmail's session key (`ik`), which only Gmail's own scripts 
 
 ## Feature 3: Sender domain labels (`favicon.js`, `domains.js`)
 
-`favicon.js` is an IIFE with private state: `excludedDomains` (a `Set`) and `enabled`. The two functions that turn an address into a domain are in `domains.js`, without any page access, so the tests can run them.
+`favicon.js` is an IIFE with private state: `excludedDomains` (a `Set`) and `enabled`. The functions that work with domains (address to domain, reading a pasted list, the exclusion check) are in `domains.js`, without any page access, so the tests can run them and the popup can share them.
 
 ### Rendering loop
 
@@ -94,7 +94,7 @@ The print view needs Gmail's session key (`ik`), which only Gmail's own scripts 
 
 - `gxDomainFromEmail` → text after the last `@`, lowercased.
 - `gxRegistrableDomain` → last two labels, or last three when the last two are in the hand-kept `GX_MULTI_PART_SUFFIXES` set (`co.uk`, `com.au`, `co.jp`, `com.pl`, …).
-- `usableDomain` → `null` if either the full or the registrable domain is excluded.
+- `usableDomain` → `null` if the domain, or one it belongs to, is excluded.
 - `resolveDomain` / `conversationSenderDomainFor` return a tri-state: a domain (show it), `''` (addresses exist but all are excluded → remove chip), `null` (no address rendered yet → leave the chip alone). The `null` case prevents flicker while Gmail populates rows.
 - `applyChip` compares an existing chip's `data-gx-domain` with the resolved domain and replaces it on mismatch, because Gmail recycles row elements between views.
 

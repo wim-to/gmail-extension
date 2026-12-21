@@ -1,5 +1,7 @@
 Full audit of Gmail extension. First run 2026-12-04, second run 2026-12-15 (this file covers both; the second run re-checked every open point and went through the whole extension again in a real Chromium with the extension loaded). Areas: functional bugs, visual bugs, architecture, account and data security.
 
+**Third run, 2026-12-22:** three more findings (two Medium, one Low), all fixed: see "Third run" in `docs/audit/findings.md`. 34 tests pass. The counts below are those of the first two runs.
+
 # Counts
 
 | Severity | Found | Fixed | Open, won't fix or proposal |
