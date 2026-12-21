@@ -52,3 +52,21 @@ test('the default exclusions cover the big free providers per language', () => {
     assert.equal(registrable(domain), domain, domain);
   }
 });
+
+const list = (text) => [...evaluate(`gxDomainList(${JSON.stringify(text)})`)];
+const excluded = (domain, entries) => evaluate(`gxIsExcluded(${JSON.stringify(domain)}, new Set(${JSON.stringify(entries)}))`);
+
+test('reads pasted addresses and links as domains', () => {
+  assert.deepEqual(list('https://www.example.com/about?u=a@b.com'), ['example.com']);
+  assert.deepEqual(list('Info@Acme.be, acme.be;\nshop.acme.be:8080 acme.nl.'), ['acme.be', 'shop.acme.be', 'acme.nl']);
+  assert.deepEqual(list('www.com www.be'), ['www.com', 'www.be'], 'www itself can be the name');
+  assert.deepEqual(list(''), []);
+});
+
+test('an excluded domain covers everything below it, and nothing else', () => {
+  assert.equal(excluded('example.com', ['example.com']), true);
+  assert.equal(excluded('news.mail.example.com', ['mail.example.com']), true);
+  assert.equal(excluded('shop.example.com', ['mail.example.com']), false);
+  assert.equal(excluded('notexample.com', ['example.com']), false);
+  assert.equal(excluded('example.com', []), false);
+});

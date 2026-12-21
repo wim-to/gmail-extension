@@ -2,7 +2,7 @@
 
 ```
 gmail-extension/
-├── manifest.json            # MV3 manifest (version 1.9)
+├── manifest.json            # MV3 manifest (version 1.10)
 ├── background.js            # service worker
 ├── content.js               # content script: permalink side, Copy thread
 ├── thread-text.js           # content script: Gmail's print view → plain text (gxHtmlToText, gxThreadText)
