@@ -22,7 +22,7 @@ function page({ hash = '', pathname = '/mail/u/0/', title = 'Inbox - me@example.
         : [],
   };
   const location = { hash, pathname, href: `https://mail.google.com${pathname}${hash}` };
-  const window = { addEventListener: () => {} };
+  const window = { listeners: {}, addEventListener: (type, fn) => { window.listeners[type] = fn; } };
   return load(['thread-text.js', 'content.js'], { chrome, document, location, window, navigator: {}, Element: class {} });
 }
 
@@ -94,6 +94,8 @@ test('a tab in the background leaves the shared menu alone, a right-click sets i
   chrome.runtime.sendMessage = async (message) => sent.push({ ...message });
   const tab = page({ hash: '#inbox', chrome, visibilityState: 'hidden' });
   assert.deepEqual(sent, [], 'restored in the background');
+  tab.evaluate('location.hash = "#sent"; window.listeners.hashchange()');
+  assert.deepEqual(sent, [], 'Gmail changed the address in the background');
   tab.evaluate('document.visibilityState = "visible"; document.listeners.visibilitychange()');
   assert.equal(sent.length, 1);
   tab.evaluate('document.listeners.contextmenu({ target: null })');

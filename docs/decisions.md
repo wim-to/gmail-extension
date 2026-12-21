@@ -104,4 +104,4 @@ Started as a small take on [Open in AI Agent for Gmail](https://openinaiagent.co
 ## Fixes from the third full audit (2026-12-22)
 
 - **A pasted web address is excluded for real.** `https://www.example.com` was stored as `www.example.com`, which no sender uses, so the label stayed. "www." is dropped now, also from lists saved earlier. An excluded domain covers everything below it, where before only the exact and the main domain counted.
-- **A Gmail tab in the background no longer changes the menu.** The menu is shared by all tabs. A tab that loaded in the background (restored windows) could hide **Copy thread** in the tab in use, and a right-click did not put it right. Only a visible tab reports on load, and every right-click reports again.
+- **A Gmail tab in the background no longer changes the menu.** The menu is shared by all tabs. A tab that loaded in the background (restored windows) could hide **Copy thread** in the tab in use, and a right-click did not put it right. Only a visible tab reports now, and every right-click reports again.

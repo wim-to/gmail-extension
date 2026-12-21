@@ -55,7 +55,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 ### Only on an open thread
 
-A context menu can't be changed while it opens, so the item is kept up to date beforehand. `content.js` sends `THREAD_STATE { open }` when the address changes (`hashchange`), when the tab gets focus or becomes visible, on load and on each right-click. The worker sets `visible` on `gmail-copy-thread` and keeps the state in `chrome.storage.session` (`thread_open`), so a rebuild after the worker was stopped keeps it. "Open" means the address names a thread, the same test as for permalinks. The menu is shared by all windows, so the last tab to report wins; a click without a thread still says so.
+A context menu can't be changed while it opens, so the item is kept up to date beforehand. `content.js` sends `THREAD_STATE { open }` when the address changes (`hashchange`), when the tab gets focus or becomes visible, on load and on each right-click; a tab in the background sends nothing. The worker sets `visible` on `gmail-copy-thread` and keeps the state in `chrome.storage.session` (`thread_open`), so a rebuild after the worker was stopped keeps it. "Open" means the address names a thread, the same test as for permalinks. The menu is shared by all windows, so the last tab to report wins; a click without a thread still says so.
 
 ### Flow
 
