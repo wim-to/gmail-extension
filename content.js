@@ -11,7 +11,7 @@ function getAccountEmail() {
   // consumed, so a subject ending in " - billing@acme.com" doesn't hide the
   // account that follows it.
   const titleMatches = [
-    ...document.title.matchAll(/\s-\s([^\s()<>@]+@[^\s()<>@]+\.[^\s()<>@]+)(?=\s-\s)/g),
+    ...document.title.matchAll(/\s-\s+([^\s()<>@]+@[^\s()<>@]+\.[^\s()<>@]+)(?=\s+-\s)/g),
   ];
   if (titleMatches.length) return titleMatches[titleMatches.length - 1][1];
 

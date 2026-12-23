@@ -109,7 +109,7 @@ Started as a small take on [Open in AI Agent for Gmail](https://openinaiagent.co
 
 ## Fixes from the fourth full audit (2026-12-23)
 
-- **Copy thread leaves out more hidden text.** Only an inline `display:none` counted, and not when a font name in quotes came before it. Text hidden with `visibility:hidden`, `opacity:0`, `font-size:0` or a zero height stayed in the copy, where an AI chat would read it and the user never saw it. `font-size:0` on a cell around columns that set their own size is left alone, because newsletters use it for layout. White on white can't be told from the markup and is still copied.
+- **Copy thread leaves out more hidden text.** Only an inline `display:none` counted, and not when a font name in quotes came before it. Text hidden with `visibility:hidden`, `opacity:0`, `font-size:0` or a zero height stayed in the copy, where an AI chat would read it and the user never saw it. `font-size:0` only counts on an element that holds nothing but text, because newsletters put it on the cell around their columns for layout. White on white can't be told from the markup and is still copied.
 - **The right account in a permalink.** A subject ending in " - someone@example.com" took the place of the signed-in address in the link.
 - **Printing in dark mode.** The dark theme also printed, white on black. It is for the screen only now.
 - **Half the work in dark mode.** The vendored script measured every element of the page twice each half second.

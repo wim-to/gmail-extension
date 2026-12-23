@@ -94,7 +94,7 @@ Checked for this run: data between accounts. The permalink and the copied thread
 
 # Fourth run (2026-12-23)
 
-Reviewers read the code without the earlier findings. No Critical or High finding. 47 tests pass (34 before).
+Reviewers read the code without the earlier findings. No Critical or High finding. 50 tests pass (34 before).
 
 | id | area | title | severity | evidence | status | where |
 |---|---|---|---|---|---|---|

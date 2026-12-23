@@ -2,7 +2,7 @@ Full audit of Gmail extension. First run 2026-12-04, second run 2026-12-15 (this
 
 **Third run, 2026-12-22:** three more findings (two Medium, one Low), all fixed: see "Third run" in `docs/audit/findings.md`. 34 tests pass. The counts below are those of the first two runs.
 
-**Fourth run, 2026-12-23:** 14 findings (4 Medium, 10 Low), 10 fixed, 4 suspected and open because they need a real Gmail: see "Fourth run" in `docs/audit/findings.md`. 47 tests pass.
+**Fourth run, 2026-12-23:** 14 findings (4 Medium, 10 Low), 10 fixed, 4 suspected and open because they need a real Gmail: see "Fourth run" in `docs/audit/findings.md`. 50 tests pass.
 
 # Counts
 

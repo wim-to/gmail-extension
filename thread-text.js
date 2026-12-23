@@ -32,38 +32,44 @@ const GX_ENTITY = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));
 // A tag whose quotes don't pair up ends at its first >.
 const GX_ATTRIBUTES = `(?:(?:"[^"]*"|'[^']*'|[^<>"'])*|[^<>]*)`;
 const GX_TAG = new RegExp(`<(\\/?)([a-z][a-z0-9]*)\\b${GX_ATTRIBUTES}>`, 'gi');
-const GX_ANY_TAG = new RegExp(`<\\/?[a-z]${GX_ATTRIBUTES}>|<![^>]*>`, 'gi');
+const GX_ANY_TAG = new RegExp(`<\\/?[a-z]${GX_ATTRIBUTES}>|<![^<>]*>`, 'gi');
 const GX_VOID_TAG = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 const GX_STYLE = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 
 // The inline styles senders use to hide text from the reader: preview text of
 // newsletters, and instructions meant for whatever the copy is pasted into.
-const GX_ZERO = String.raw`0+(?:\.0+)?(?:px|pt|em|rem|ex|%)?\s*(?:;|!|$)`;
+const GX_ZERO = String.raw`(?:0*\.0+|0+(?:\.0*)?)(?:[a-z]+|%)?\s*(?:;|!|$)`;
 const GX_HIDING_STYLES = [
-  /display\s*:\s*none/,
-  /visibility\s*:\s*(?:hidden|collapse)/,
+  /(?:^|[;\s])display\s*:\s*none/,
   new RegExp(String.raw`(?:^|[;\s])opacity\s*:\s*${GX_ZERO}`),
 ];
 const GX_NO_SIZE = new RegExp(String.raw`(?:^|[;\s])(?:max-)?(?:height|width)\s*:\s*${GX_ZERO}`);
-const GX_CLIPS = /overflow(?:-[xy])?\s*:\s*hidden/;
+const GX_CLIPS = /(?:^|[;\s])overflow(?:-[xy])?\s*:\s*hidden/;
+const GX_INVISIBLE_STYLE = /(?:^|[;\s])visibility\s*:\s*(?:hidden|collapse)/;
+const GX_VISIBLE_AGAIN = /visibility\s*:\s*visible/i;
 const GX_NO_FONT_SIZE = new RegExp(String.raw`(?:^|[;\s])font-size\s*:\s*${GX_ZERO}`);
-const GX_FONT_SIZE = /font-size\s*:\s*(?:&[#\w]+;)?\s*[\d.]*[1-9a-z]/i;
+const GX_HAS_ELEMENT = /<[a-z]/i;
 
 function gxStyleOf(tag) {
   const match = tag.match(GX_STYLE);
   return match ? (match[1] ?? match[2]).replace(GX_ENTITY, gxDecodeEntity).toLowerCase() : '';
 }
 
-function gxTagHides(tag) {
-  const style = gxStyleOf(tag);
+// Hidden whatever is inside it.
+function gxTagHides(style) {
   return GX_HIDING_STYLES.some((rule) => rule.test(style)) || (GX_NO_SIZE.test(style) && GX_CLIPS.test(style));
 }
 
-// font-size:0 hides text, but newsletters also put it on the cell around their
-// columns to close the gaps between them, and each column sets its own size
-// again. So it only counts when nothing inside sets a size.
-function gxHidesByFontSize(tag, inside) {
-  return GX_NO_FONT_SIZE.test(gxStyleOf(tag)) && !GX_FONT_SIZE.test(inside);
+// Hidden unless something inside undoes it, so these rules err towards keeping
+// text. font-size:0 is also what newsletters put on the cell around their
+// columns to close the gaps, with each column sized again in its own way; it
+// only counts on an element that holds nothing but text.
+function gxTagMayHide(style) {
+  return (GX_INVISIBLE_STYLE.test(style) && 'visibility') || (GX_NO_FONT_SIZE.test(style) && 'font-size') || '';
+}
+
+function gxStaysHidden(rule, inside) {
+  return rule === 'visibility' ? !GX_VISIBLE_AGAIN.test(inside) : !GX_HAS_ELEMENT.test(inside);
 }
 
 // Gmail does not show what a sender hid with an inline style, so the copy
@@ -73,16 +79,24 @@ function gxHidesByFontSize(tag, inside) {
 function gxDropHidden(html) {
   const open = new Map();
   const ranges = [];
+  let undecided = '';
   for (const m of html.matchAll(GX_TAG)) {
     const name = m[2].toLowerCase();
     if (GX_VOID_TAG.test(name)) continue;
     if (!open.has(name)) open.set(name, []);
     const stack = open.get(name);
     const end = m.index + m[0].length;
-    if (!m[1]) stack.push({ start: m.index, end, text: m[0], hides: gxTagHides(m[0]) });
-    else if (stack.length) {
+    if (!m[1]) {
+      const style = gxStyleOf(m[0]);
+      // Inside an element that is already being looked at, the outer one decides.
+      const mayHide = undecided ? '' : gxTagMayHide(style);
+      if (mayHide) undecided = name;
+      stack.push({ start: m.index, end, hides: gxTagHides(style), mayHide });
+    } else if (stack.length) {
       const tag = stack.pop();
-      if (tag.hides || gxHidesByFontSize(tag.text, html.slice(tag.end, m.index))) ranges.push({ start: tag.start, end });
+      if (tag.mayHide) undecided = '';
+      const hidden = tag.hides || (tag.mayHide && gxStaysHidden(tag.mayHide, html.slice(tag.end, m.index)));
+      if (hidden) ranges.push({ start: tag.start, end });
     }
   }
   for (const stack of open.values()) ranges.push(...stack.filter((tag) => tag.hides));
@@ -106,13 +120,38 @@ function gxDropPageHeader(html) {
   return first > 0 && header.length < 2000 ? html.slice(first) : html;
 }
 
+// Comments and the elements whose content is not text of the page. One pass
+// with plain searches: a pattern that looks for each closing tag from each
+// opening tag takes seconds on markup that opens thousands and closes none.
+const GX_BLOCK_START = /<(head|style|script|title|noscript)\b[^<>]*>|<!--/gi;
+
+function gxDropBlocks(html) {
+  const lower = html.toLowerCase();
+  const neverCloses = new Set();
+  let out = '';
+  let from = 0;
+  GX_BLOCK_START.lastIndex = 0;
+  for (let m; (m = GX_BLOCK_START.exec(html)); ) {
+    const name = m[1]?.toLowerCase() ?? '';
+    if (neverCloses.has(name)) continue;
+    const bodyStart = m.index + m[0].length;
+    const close = name ? lower.indexOf(`</${name}`, bodyStart) : html.indexOf('-->', bodyStart);
+    const end = close < 0 ? -1 : name ? html.indexOf('>', close) + 1 : close + 3;
+    if (end <= 0) {
+      neverCloses.add(name);
+      continue;
+    }
+    out += `${html.slice(from, m.index)} `;
+    from = end;
+    GX_BLOCK_START.lastIndex = end;
+  }
+  return out + html.slice(from);
+}
+
 function gxHtmlToText(html) {
-  const markup = String(html ?? '')
-    .replace(/<(head|style|script|title|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ');
-  return gxDropPageHeader(gxDropHidden(markup))
+  return gxDropPageHeader(gxDropHidden(gxDropBlocks(String(html ?? ''))))
     .replace(/\s+/g, ' ')
-    .replace(/<br\b[^>]*>|<hr\b[^>]*>|<\/(?:p|div|tr|li|ul|ol|dt|dd|table|blockquote|pre|h[1-6])\s*>/gi, '\n')
+    .replace(/<br\b[^<>]*>|<hr\b[^<>]*>|<\/(?:p|div|tr|li|ul|ol|dt|dd|table|blockquote|pre|h[1-6])\s*>/gi, '\n')
     .replace(/<\/t[dh]\s*>/gi, ' ')
     .replace(GX_ANY_TAG, '')
     .replace(GX_ENTITY, gxDecodeEntity)

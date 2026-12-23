@@ -41,6 +41,11 @@ test('text a sender hid from the reader stays out of the copy', () => {
     'style="mso-hide:all;display:none;max-height:0px;overflow:hidden"',
     'title="a > b" style="display:none"',
     'style="display&#58;none"',
+    'style="opacity:.0"',
+    'style="opacity: 0.0"',
+    'style="max-height:0vh;overflow:hidden"',
+    'style="height:0cm; overflow: hidden"',
+    'style="font-size:0.0pt"',
   ]) {
     assert.equal(hidden(attributes), 'Seen\nAlso seen', attributes);
   }
@@ -50,6 +55,8 @@ test('ordinary styles do not hide text', () => {
   for (const attributes of [
     'style="font-size:0.9em"',
     'style="opacity:0.8"',
+    'style="opacity:.5"',
+    'style="font-size:.9em"',
     'style="line-height:0"',
     'style="min-height:0;overflow:hidden"',
     'style="height:0"',
@@ -61,11 +68,33 @@ test('ordinary styles do not hide text', () => {
   }
 });
 
-test('a cell with font-size 0 around columns that set their own size keeps its text', () => {
-  assert.equal(
-    context.gxHtmlToText('<table><tr><td style="font-size:0"><div style="font-size:14px">Left</div><div style="font-size: 14px">Right</div></td></tr></table>'),
-    'Left\nRight'
-  );
+test('font-size 0 around other elements is layout, not hidden text', () => {
+  for (const html of [
+    '<table><tr><td style="font-size:0"><div style="font-size:14px">Left</div><div style="font-size: 14px">Right</div></td></tr></table>',
+    '<td style="font-size:0"><div style="display:inline-block;font:14px/20px Arial">Left</div><div class="column">Right</div></td>',
+    '<td style="font-size:0px"><font size="3">Left</font><br><span class="body-text">Right</span></td>',
+  ]) {
+    assert.equal(context.gxHtmlToText(html), 'Left\nRight', html);
+  }
+});
+
+test('visible text inside or beside hidden text is kept', () => {
+  assert.equal(context.gxHtmlToText('<div style="backface-visibility:hidden">Card</div>'), 'Card');
+  assert.equal(context.gxHtmlToText('<div style="visibility:hidden">a<span style="visibility:visible">Shown</span></div>'), 'aShown');
+  assert.equal(context.gxHtmlToText('<div style="text-opacity:0">Shown</div>'), 'Shown');
+});
+
+test('deeply nested markup is read in a blink', () => {
+  const started = Date.now();
+  context.gxHtmlToText('<div style="font-size:0">'.repeat(20000) + 'x' + '</div>'.repeat(20000));
+  context.gxHtmlToText('<div style="visibility:hidden">'.repeat(20000) + 'x' + '</div>'.repeat(20000));
+  for (const piece of ['<!', '<!--', '<style>', '<br ', '<p title="']) context.gxHtmlToText(piece.repeat(60000));
+  assert.ok(Date.now() - started < 1500, `${Date.now() - started} ms`);
+});
+
+test('styles, scripts and comments are left out', () => {
+  assert.equal(context.gxHtmlToText('<STYLE type="text/css">p{}</style >A<!-- note -->B<script>x()</script>C'), 'A B C');
+  assert.equal(context.gxHtmlToText('A<style>p{} never closed <b>B</b>'), 'Ap{} never closed B');
 });
 
 test('a > inside an attribute does not leak markup into the text', () => {
