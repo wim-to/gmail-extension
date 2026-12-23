@@ -4,6 +4,8 @@ const { load, fakeChrome } = require('./helpers');
 
 const THREAD = { token: 'all/FMfcgzQXJWDsKmvPzrWqLPgQkSqTzNhd', email: 'me@example.com', accountIndex: '0' };
 
+const GMAIL_TAB = { id: 'gx-test', frameId: 0, url: 'https://mail.google.com/mail/u/0/#inbox' };
+
 // Loads the service worker and returns a function that plays one click on
 // "Copy permalink" and lists the messages sent to the tab.
 function worker(tabReply) {
@@ -95,9 +97,9 @@ test('the menu follows the thread state the tab reports', async () => {
   await evaluate('refreshContextMenu()');
   const [onMessage] = chrome.runtime.onMessage.listeners;
   const item = () => chrome.contextMenus.menus.find((m) => m.id === 'gmail-copy-thread');
-  onMessage({ type: 'THREAD_STATE', open: true });
+  onMessage({ type: 'THREAD_STATE', open: true }, GMAIL_TAB);
   assert.equal(item().visible, true);
-  onMessage({ type: 'THREAD_STATE', open: false });
+  onMessage({ type: 'THREAD_STATE', open: false }, GMAIL_TAB);
   assert.equal(item().visible, false);
 });
 
@@ -120,4 +122,37 @@ test('other menu items are ignored', async () => {
   const { click } = worker(() => THREAD);
   const { sent } = await click({ menuItemId: 'something-else' });
   assert.deepEqual(sent, []);
+});
+
+test('only the Gmail page itself can say that a thread is open', async () => {
+  const chrome = fakeChrome({}, { thread_open: false });
+  const { evaluate } = load(['background.js'], { chrome });
+  await evaluate('refreshContextMenu()');
+  const [onMessage] = chrome.runtime.onMessage.listeners;
+  const item = () => chrome.contextMenus.menus.find((m) => m.id === 'gmail-copy-thread');
+  onMessage({ type: 'THREAD_STATE', open: true }, { ...GMAIL_TAB, url: 'https://docs.google.com/document/d/1' });
+  onMessage({ type: 'THREAD_STATE', open: true }, { ...GMAIL_TAB, frameId: 3 });
+  onMessage({ type: 'THREAD_STATE', open: true }, { ...GMAIL_TAB, id: 'another-extension' });
+  onMessage({ type: 'THREAD_STATE', open: true }, undefined);
+  assert.equal(item().visible, false);
+});
+
+test('a thread opened while the menu is being rebuilt still shows Copy thread', async () => {
+  const chrome = fakeChrome({}, { thread_open: false });
+  const { evaluate } = load(['background.js'], { chrome });
+  const [onMessage] = chrome.runtime.onMessage.listeners;
+  const rebuilt = evaluate('refreshContextMenu()');
+  onMessage({ type: 'THREAD_STATE', open: true }, GMAIL_TAB);
+  await rebuilt;
+  await evaluate('refreshContextMenu()');
+  const items = chrome.contextMenus.menus.filter((m) => m.id === 'gmail-copy-thread');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].visible, true);
+});
+
+test('two rebuilds at once leave one of each menu item', async () => {
+  const chrome = fakeChrome();
+  const { evaluate } = load(['background.js'], { chrome });
+  await Promise.all([evaluate('refreshContextMenu()'), evaluate('refreshContextMenu()')]);
+  assert.deepEqual(chrome.contextMenus.menus.map((m) => m.id).sort(), ['gmail-copy-permalink', 'gmail-copy-thread']);
 });

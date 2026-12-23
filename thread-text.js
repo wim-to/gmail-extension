@@ -5,8 +5,10 @@
 
 // Text a reader cannot see (bidi controls, zero-width and tag characters,
 // control characters other than newline and tab). Gmail doesn't show it, so
-// the copy leaves it out too.
-const GX_INVISIBLE = /[\p{Cf}\p{Cs}\p{DI}]|(?![\n\t])\p{Cc}/gu;
+// the copy leaves it out too. The joiners and the emoji variation selector
+// stay: without them a family emoji falls apart and Persian or Hindi words
+// change spelling.
+const GX_INVISIBLE = /(?![\u200C\u200D\uFE0F])[\p{Cf}\p{Cs}\p{DI}]|(?![\n\t])\p{Cc}/gu;
 
 function gxVisibleText(text) {
   return String(text ?? '').replace(/\r\n?/g, '\n').replace(GX_INVISIBLE, '');
@@ -24,13 +26,50 @@ function gxDecodeEntity(match, dec, hex, name) {
   return valid ? String.fromCodePoint(code) : '\uFFFD';
 }
 
-const GX_TAG = /<(\/?)([a-z][a-z0-9]*)\b[^<>]*>/gi;
-const GX_VOID_TAG = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
-const GX_HIDES = /\sstyle\s*=\s*["'][^"'<>]*display\s*:\s*none/i;
+const GX_ENTITY = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi;
 
-// Gmail does not show what a sender hid with an inline display:none, so the
-// copy leaves it out too. Each opening tag is paired with its closing tag; a
-// hidden element that never closes loses only its opening tag.
+// A tag, with a > inside a quoted attribute value read as part of the value.
+// A tag whose quotes don't pair up ends at its first >.
+const GX_ATTRIBUTES = `(?:(?:"[^"]*"|'[^']*'|[^<>"'])*|[^<>]*)`;
+const GX_TAG = new RegExp(`<(\\/?)([a-z][a-z0-9]*)\\b${GX_ATTRIBUTES}>`, 'gi');
+const GX_ANY_TAG = new RegExp(`<\\/?[a-z]${GX_ATTRIBUTES}>|<![^>]*>`, 'gi');
+const GX_VOID_TAG = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+const GX_STYLE = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
+// The inline styles senders use to hide text from the reader: preview text of
+// newsletters, and instructions meant for whatever the copy is pasted into.
+const GX_ZERO = String.raw`0+(?:\.0+)?(?:px|pt|em|rem|ex|%)?\s*(?:;|!|$)`;
+const GX_HIDING_STYLES = [
+  /display\s*:\s*none/,
+  /visibility\s*:\s*(?:hidden|collapse)/,
+  new RegExp(String.raw`(?:^|[;\s])opacity\s*:\s*${GX_ZERO}`),
+];
+const GX_NO_SIZE = new RegExp(String.raw`(?:^|[;\s])(?:max-)?(?:height|width)\s*:\s*${GX_ZERO}`);
+const GX_CLIPS = /overflow(?:-[xy])?\s*:\s*hidden/;
+const GX_NO_FONT_SIZE = new RegExp(String.raw`(?:^|[;\s])font-size\s*:\s*${GX_ZERO}`);
+const GX_FONT_SIZE = /font-size\s*:\s*(?:&[#\w]+;)?\s*[\d.]*[1-9a-z]/i;
+
+function gxStyleOf(tag) {
+  const match = tag.match(GX_STYLE);
+  return match ? (match[1] ?? match[2]).replace(GX_ENTITY, gxDecodeEntity).toLowerCase() : '';
+}
+
+function gxTagHides(tag) {
+  const style = gxStyleOf(tag);
+  return GX_HIDING_STYLES.some((rule) => rule.test(style)) || (GX_NO_SIZE.test(style) && GX_CLIPS.test(style));
+}
+
+// font-size:0 hides text, but newsletters also put it on the cell around their
+// columns to close the gaps between them, and each column sets its own size
+// again. So it only counts when nothing inside sets a size.
+function gxHidesByFontSize(tag, inside) {
+  return GX_NO_FONT_SIZE.test(gxStyleOf(tag)) && !GX_FONT_SIZE.test(inside);
+}
+
+// Gmail does not show what a sender hid with an inline style, so the copy
+// leaves it out too. Text made unreadable in another way (white on white) is
+// still copied. Each opening tag is paired with its closing tag; a hidden
+// element that never closes loses only its opening tag.
 function gxDropHidden(html) {
   const open = new Map();
   const ranges = [];
@@ -40,10 +79,10 @@ function gxDropHidden(html) {
     if (!open.has(name)) open.set(name, []);
     const stack = open.get(name);
     const end = m.index + m[0].length;
-    if (!m[1]) stack.push({ start: m.index, end, hides: GX_HIDES.test(m[0]) });
+    if (!m[1]) stack.push({ start: m.index, end, text: m[0], hides: gxTagHides(m[0]) });
     else if (stack.length) {
       const tag = stack.pop();
-      if (tag.hides) ranges.push({ start: tag.start, end });
+      if (tag.hides || gxHidesByFontSize(tag.text, html.slice(tag.end, m.index))) ranges.push({ start: tag.start, end });
     }
   }
   for (const stack of open.values()) ranges.push(...stack.filter((tag) => tag.hides));
@@ -75,8 +114,8 @@ function gxHtmlToText(html) {
     .replace(/\s+/g, ' ')
     .replace(/<br\b[^>]*>|<hr\b[^>]*>|<\/(?:p|div|tr|li|ul|ol|dt|dd|table|blockquote|pre|h[1-6])\s*>/gi, '\n')
     .replace(/<\/t[dh]\s*>/gi, ' ')
-    .replace(/<\/?[a-z][^>]*>|<![^>]*>/gi, '')
-    .replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi, gxDecodeEntity)
+    .replace(GX_ANY_TAG, '')
+    .replace(GX_ENTITY, gxDecodeEntity)
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .join('\n')

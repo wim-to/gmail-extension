@@ -19,14 +19,18 @@ function createMenuItem(properties) {
   );
 }
 
+// What the Gmail tab used last said, while this worker has been running. It
+// is newer than the copy in session storage, which is written asynchronously.
+let threadOpen = null;
+
 // Rebuild the context menu from the current toggles.
-async function refreshContextMenu() {
+async function rebuildContextMenu() {
   const settings = await chrome.storage.sync.get({
     [GX_STORAGE_KEYS.enablePermalink]: GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enablePermalink],
     [GX_STORAGE_KEYS.enableCopyThread]: GX_DEFAULT_ENABLED[GX_STORAGE_KEYS.enableCopyThread],
   });
-  const session = await chrome.storage.session.get({ [THREAD_OPEN_KEY]: false });
   await chrome.contextMenus.removeAll();
+  const session = await chrome.storage.session.get({ [THREAD_OPEN_KEY]: false });
   if (settings[GX_STORAGE_KEYS.enablePermalink]) {
     createMenuItem({ id: MENU_ID, title: chrome.i18n.getMessage('contextMenuTitle') || 'Copy permalink' });
   }
@@ -34,9 +38,17 @@ async function refreshContextMenu() {
     createMenuItem({
       id: COPY_THREAD_MENU_ID,
       title: chrome.i18n.getMessage('copyThreadMenuTitle') || 'Copy thread',
-      visible: Boolean(session[THREAD_OPEN_KEY]),
+      visible: Boolean(threadOpen ?? session[THREAD_OPEN_KEY]),
     });
   }
+}
+
+// One rebuild at a time: two that overlap would each remove the items and then
+// each add them again.
+let menuQueue = Promise.resolve();
+function refreshContextMenu() {
+  menuQueue = menuQueue.then(rebuildContextMenu, rebuildContextMenu);
+  return menuQueue;
 }
 
 chrome.runtime.onInstalled.addListener(refreshContextMenu);
@@ -49,11 +61,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // Gmail tabs say whether a thread is open whenever that changes or the tab gets
 // focus, so Copy thread shows only on an open thread.
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender) => {
   if (message?.type !== 'THREAD_STATE') return;
-  const open = Boolean(message.open);
-  chrome.storage.session.set({ [THREAD_OPEN_KEY]: open });
-  chrome.contextMenus.update(COPY_THREAD_MENU_ID, { visible: open }, () => void chrome.runtime.lastError);
+  // Only content.js sends this, from Gmail's own page. The dark mode scripts
+  // run on other Google sites too and have no say in the menu.
+  if (sender?.id !== chrome.runtime.id || sender.frameId !== 0) return;
+  if (!sender.url?.startsWith('https://mail.google.com/')) return;
+  threadOpen = Boolean(message.open);
+  chrome.storage.session.set({ [THREAD_OPEN_KEY]: threadOpen });
+  chrome.contextMenus.update(COPY_THREAD_MENU_ID, { visible: threadOpen }, () => void chrome.runtime.lastError);
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {

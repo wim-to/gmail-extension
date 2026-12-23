@@ -7,9 +7,11 @@ function getAccountEmail() {
   // Gmail's document title ends with the signed-in address, e.g.
   // "Inbox (3) - name@example.com - Gmail", independent of UI language.
   // Take the last match: an open thread's subject comes first in the title and
-  // could itself contain an address.
+  // could itself contain an address. The closing " - " is only looked at, not
+  // consumed, so a subject ending in " - billing@acme.com" doesn't hide the
+  // account that follows it.
   const titleMatches = [
-    ...document.title.matchAll(/\s-\s([^\s()<>@]+@[^\s()<>@]+\.[^\s()<>@]+)\s-\s/g),
+    ...document.title.matchAll(/\s-\s([^\s()<>@]+@[^\s()<>@]+\.[^\s()<>@]+)(?=\s-\s)/g),
   ];
   if (titleMatches.length) return titleMatches[titleMatches.length - 1][1];
 
