@@ -2,7 +2,7 @@
 
 ```
 gmail-extension/
-├── manifest.json            # MV3 manifest (version 1.10)
+├── manifest.json            # MV3 manifest (version 1.11)
 ├── background.js            # service worker
 ├── content.js               # content script: permalink side, Copy thread
 ├── thread-text.js           # content script: Gmail's print view → plain text (gxHtmlToText, gxThreadText)
@@ -11,7 +11,7 @@ gmail-extension/
 ├── favicon.js               # content script: sender chips
 ├── favicon.css              # injected styles: chips (.gx-domain-label) and toast (#gx-toast)
 ├── darkmode.js              # content script (document_start): dark mode setting → window.gxDarkModeEnabled
-├── vendor/gmail-auto-dark-mode/ # content.js (upstream script, 4 marked patches), LICENSE
+├── vendor/gmail-auto-dark-mode/ # content.js (upstream script, 7 marked patches), LICENSE
 ├── THIRD_PARTY_NOTICES.md   # MIT notices for Gmail Auto Dark Mode and Open in AI Agent
 ├── defaults.js              # shared constants (GX_STORAGE_KEYS, GX_DEFAULT_ENABLED, GX_DEFAULT_EXCLUDE_SERVICES, GX_DEFAULT_DARK_MODE, gxNormaliseDarkMode)
 ├── popup/
@@ -22,7 +22,7 @@ gmail-extension/
 │   ├── en/messages.json     # default locale
 │   └── de, es, fr, it, nl/  # same 37 keys each
 ├── icons/                   # 16, 48, 128 px PNG
-├── tests/                   # node --test: right-click menu, thread addresses, thread text, domains, translations
+├── tests/                   # node --test: right-click menu, thread addresses, thread text, dark mode, domains, translations
 └── docs/
 ```
 

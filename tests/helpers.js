@@ -42,6 +42,7 @@ function fakeChrome(stored = {}, session = {}) {
   return {
     i18n: { getMessage: () => '', getUILanguage: () => 'en' },
     runtime: {
+      id: 'gx-test',
       onInstalled: event(),
       onStartup: event(),
       onMessage: event(),

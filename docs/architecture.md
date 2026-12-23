@@ -49,7 +49,7 @@ Three execution contexts, connected by Chrome messaging and `chrome.storage.sync
 
 ### Context menu lifecycle
 
-`refreshContextMenu()` removes all items and recreates **Copy permalink** when `enable_permalink` is true and **Copy thread** when `enable_copy_thread` is true. It runs on `onInstalled`, `onStartup` and whenever either key changes in sync storage. The menu is limited to `https://mail.google.com/*` via `documentUrlPatterns`.
+`refreshContextMenu()` removes all items and recreates **Copy permalink** when `enable_permalink` is true and **Copy thread** when `enable_copy_thread` is true. It runs on `onInstalled`, `onStartup` and whenever either key changes in sync storage, one rebuild at a time. The worker only takes `THREAD_STATE` from the top frame of a `mail.google.com` tab. The menu is limited to `https://mail.google.com/*` via `documentUrlPatterns`.
 
 ## Feature 2: Copy thread (`content.js`, `thread-text.js`, `gmail-key.js`)
 
@@ -67,7 +67,7 @@ A context menu can't be changed while it opens, so the item is kept up to date b
 
 | Source | How | When |
 |---|---|---|
-| Gmail's print view | `fetch('<mailbox>/?ik=<key>&view=pt&search=all&th=<threadId>&dsqt=1')`, same origin, `redirect: 'error'`. `dsqt=1` shows quoted text, which the print view otherwise replaces with "[Quoted text hidden]". `gxHtmlToText` turns the markup into text as a string (Gmail's Trusted Types block `DOMParser`), dropping the page header and anything a sender hid with an inline `display:none` | First choice: every message, collapsed ones and quoted text included |
+| Gmail's print view | `fetch('<mailbox>/?ik=<key>&view=pt&search=all&th=<threadId>&dsqt=1')`, same origin, `redirect: 'error'`. `dsqt=1` shows quoted text, which the print view otherwise replaces with "[Quoted text hidden]". `gxHtmlToText` turns the markup into text as a string (Gmail's Trusted Types block `DOMParser`), dropping the page header and what a sender hid with an inline style (`display:none`, `visibility:hidden`, `opacity:0`, a zero height or width with `overflow:hidden`, `font-size:0` on an element that holds only text) | First choice: every message, collapsed ones and quoted text included |
 | The open page | Each visible message body (`div.a3s`) with its sender (`span.gD`) and date (`span.g3`) | When the print view fails; collapsed messages and trimmed quotes are missing |
 
 The print view needs Gmail's session key (`ik`), which only Gmail's own scripts hold (`GLOBALS[9]`). `gmail-key.js` runs in the page's world (`"world": "MAIN"` in the manifest) and answers a `gx-ik-request` DOM event with a `gx-ik` event; both are synchronous, so `getGmailKey()` has the answer right after dispatching.
@@ -131,7 +131,7 @@ Also registered as `options_ui`. Three WAI-ARIA tabs:
 - **Sender labels**: a switch plus two textareas (`favicon_exclude_services`, `favicon_exclude_custom`).
 - **Dark mode**: one switch, stored on change as `'auto'` or `'off'`.
 
-Switches persist on change and revert visually if `storage.sync.set` fails. A failed save, of a switch or of the lists, shows in one bar under the tabs (`#error`, `role="alert"`) on whichever tab is open, until a save works. Lists are saved explicitly (button or Ctrl/Cmd+S); `linesToList` normalises input (strips scheme, local part, path, trailing dot; splits on newline, comma, semicolon, whitespace; de-duplicates), and the textareas are rewritten with what was actually stored. A JSON snapshot comparison drives the "Unsaved changes" state.
+Switches persist on change and revert visually if `storage.sync.set` fails. A failed save, of a switch or of the lists, shows in one bar under the tabs (`#error`, `role="alert"`) on whichever tab is open, until a save works. Lists are saved explicitly (button or Ctrl/Cmd+S); `gxDomainList` normalises input (strips scheme, local part, path, trailing dot; splits on newline, comma, semicolon, whitespace; de-duplicates), and the textareas are rewritten with what was actually stored. A JSON snapshot comparison drives the "Unsaved changes" state.
 
 ## Storage schema (`chrome.storage.sync`)
 

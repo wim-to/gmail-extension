@@ -51,6 +51,17 @@ test('reads the signed-in address from the end of the title', () => {
   assert.equal(page({ title: 'Gmail' }).evaluate('getAccountEmail()'), null);
 });
 
+test('a subject that ends with an address does not replace the signed-in address', () => {
+  assert.equal(
+    page({ title: 'Invoice - billing@supplier.com - me@example.com - Gmail' }).evaluate('getAccountEmail()'),
+    'me@example.com'
+  );
+  assert.equal(
+    page({ title: 'Invoice - billing@supplier.com -  me@example.com - Gmail' }).evaluate('getAccountEmail()'),
+    'me@example.com'
+  );
+});
+
 test('the open thread for Copy thread: its id and subject from the visible heading only', () => {
   const thread = page({
     hash: '#inbox/FMfcgzQXJWDsKmvPzrWqLPgQkSqTzNhd',

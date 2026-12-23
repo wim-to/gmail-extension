@@ -28,7 +28,7 @@ Behaviour to know:
 2. Right-click anywhere in Gmail and click **Copy thread**. "Thread copied" appears bottom-left.
 3. Paste it anywhere, for example into an AI chat, with **Ctrl+V** (or **Cmd+V**).
 
-The copy starts with the subject, then every message of the thread with its sender and date, as plain text. Messages Gmail shows collapsed and quoted earlier text are included. Attachments are not.
+The copy starts with the subject, then every message of the thread with its sender and date, as plain text. Messages Gmail shows collapsed and quoted earlier text are included. Attachments are not. Text a sender hid in the email (preview lines of newsletters, hidden instructions) is left out; text made unreadable with colour alone, such as white on white, is still copied.
 
 **Copy thread** only shows while a thread is open, not in the inbox list.
 

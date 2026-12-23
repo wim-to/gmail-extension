@@ -61,9 +61,9 @@ Gmail has no API to switch its own theme, and clicking through Gmail's theme dia
 
 The cost is host access: the side panel (Keep, Calendar, Tasks, Contacts) and the apps menu are iframes on other Google domains, so the content script has to match those domains with `all_frames`. On those sites it exits at once unless the frame sits inside Gmail.
 
-## Vendored, with four marked patches
+## Vendored, with seven marked patches
 
-`vendor/gmail-auto-dark-mode/content.js` is upstream's `extension/content.js` with four patches, each marked `gx patch` and listed in `THIRD_PARTY_NOTICES.md`: the on/off setting gates the theme, turning it off also cleans up subframe styles (upstream leaves those behind), `darkmode.js` gets a hook to re-apply, and the 500 ms interval only runs while the dark theme is active (2026-12-04; upstream runs it in every Gmail tab and frame, also in light mode). To update, copy the new upstream file over it and re-apply the patches.
+`vendor/gmail-auto-dark-mode/content.js` is upstream's `extension/content.js` with seven patches, each marked `gx patch` and listed in `THIRD_PARTY_NOTICES.md`: the on/off setting gates the theme, turning it off also cleans up subframe styles (upstream leaves those behind), `darkmode.js` gets a hook to re-apply, and the 500 ms interval only runs while the dark theme is active (2026-12-04; upstream runs it in every Gmail tab and frame, also in light mode). Three more came from the full audit of 2026-12-23: exact checks for Gmail's address, one scan per tick instead of two, and styles for the screen only so prints stay light. To update, copy the new upstream file over it and re-apply the patches.
 
 ## Darker field edges than Chrome's settings (2026-11-13)
 
@@ -105,3 +105,12 @@ Started as a small take on [Open in AI Agent for Gmail](https://openinaiagent.co
 
 - **A pasted web address is excluded for real.** `https://www.example.com` was stored as `www.example.com`, which no sender uses, so the label stayed. "www." is dropped now, also from lists saved earlier. An excluded domain covers everything below it, where before only the exact and the main domain counted.
 - **A Gmail tab in the background no longer changes the menu.** The menu is shared by all tabs. A tab that loaded in the background (restored windows) could hide **Copy thread** in the tab in use, and a right-click did not put it right. Only a visible tab reports now, and every right-click reports again.
+
+
+## Fixes from the fourth full audit (2026-12-23)
+
+- **Copy thread leaves out more hidden text.** Only an inline `display:none` counted, and not when a font name in quotes came before it. Text hidden with `visibility:hidden`, `opacity:0`, `font-size:0` or a zero height stayed in the copy, where an AI chat would read it and the user never saw it. `font-size:0` only counts on an element that holds nothing but text, because newsletters put it on the cell around their columns for layout. White on white can't be told from the markup and is still copied.
+- **The right account in a permalink.** A subject ending in " - someone@example.com" took the place of the signed-in address in the link.
+- **Printing in dark mode.** The dark theme also printed, white on black. It is for the screen only now.
+- **Half the work in dark mode.** The vendored script measured every element of the page twice each half second.
+- **Emoji and non-Latin text in Copy thread.** Joined emoji fell apart and Persian or Hindi words lost a joining character.

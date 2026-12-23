@@ -90,3 +90,29 @@ Live Gmail: the selectors `.xT`, `.yi`, `.ahR`, thread-id formats for Chat and s
 | G-14 | A Gmail tab loading in the background hides or shows Copy thread for the tab in use | Medium | CONFIRMED, failing test first | FIXED |
 
 Checked for this run: data between accounts. The permalink and the copied thread come from the tab that was right-clicked, with that tab's own account number and address; nothing about an email is stored or synced, only the switches and the two domain lists. G-1 and G-5 are unchanged and still Low.
+
+
+# Fourth run (2026-12-23)
+
+Reviewers read the code without the earlier findings. No Critical or High finding. 50 tests pass (34 before).
+
+| id | area | title | severity | evidence | status | where |
+|---|---|---|---|---|---|---|
+| G-20 | security | Copy thread copies text a sender hid with anything but a plain `display:none` | Medium | CONFIRMED (test) | FIXED | thread-text.js |
+| G-21 | functional | A subject ending in " - address" replaces the account in a permalink | Medium | CONFIRMED (test) | FIXED | content.js `getAccountEmail` |
+| G-22 | performance | Dark mode scans the whole page for background images twice per 500 ms | Medium | CONFIRMED (test) | FIXED (gx patch 6) | vendor/gmail-auto-dark-mode/content.js |
+| G-23 | functional | Printing an email with dark mode on prints white on black | Medium | CONFIRMED (Chromium, print media) | FIXED (gx patch 7) | vendor/gmail-auto-dark-mode/content.js |
+| G-24 | functional | Copy thread breaks joined emoji and drops joiners in Persian and Indic text | Low | CONFIRMED (test) | FIXED | thread-text.js `GX_INVISIBLE` |
+| G-25 | functional | A `>` inside an attribute leaks markup into the copied text | Low | CONFIRMED (test) | FIXED | thread-text.js |
+| G-26 | security | The worker took `THREAD_STATE` from any frame of the 12 Google sites | Low | CONFIRMED | FIXED | background.js |
+| G-27 | security | "Inside Gmail" was a substring test (`mail.google.`); G-5 again | Low | CONFIRMED (test) | FIXED (gx patch 5), G-5 closed | darkmode.js, vendored file |
+| G-28 | functional | Two menu rebuilds at once could leave a stale or doubled item | Low | CONFIRMED (test) | FIXED | background.js |
+| G-29 | docs | README left `www.google.com` out of the sites Chrome lists; architecture.md named a function that no longer exists | Low | CONFIRMED | FIXED | README.md, docs/architecture.md |
+| G-30 | functional | Copy thread stays hidden for a thread whose address has no thread id (beside the list, popped out) | Medium | SUSPECTED | OPEN | content.js `reportThreadState` |
+| G-31 | functional | With two Gmail windows, Copy thread can be one right-click late | Low | SUSPECTED | OPEN | content.js, background.js |
+| G-32 | functional | Menu items may be gone after the extension is switched off and on in chrome://extensions | Low | SUSPECTED | OPEN | background.js |
+| G-33 | performance | Sender labels also look at threads Gmail keeps hidden in the page | Low | SUSPECTED | OPEN | favicon.js `injectConversationView` |
+
+G-30 to G-33 need a real Gmail to reproduce, which a session can't sign in to. G-30 and G-31 both come from showing Copy thread only on an open thread; showing it always (the "Open an email first" message already exists) would end both, and is the owner's choice. G-1 (forged sender) and G-3 (theme starts after a storage read) stand as before.
+
+Verified sound in this run: permissions (three, all used, no host permission); the only outbound requests are the favicon lookup (domain only) and the same-origin print view; no `innerHTML` or `eval`; `gmail-key.js` answers only a synchronous event and its answer is checked; the clipboard is written only after a menu click; sync storage holds six setting keys and no mail; the popup at 380 px in four languages, light and dark, has no overflow or console error; locale keys identical in six languages; gitleaks found nothing in 51 commits; the vendored file differs from upstream only by the marked patches.

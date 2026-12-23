@@ -5,6 +5,10 @@
 //   2. Turning dark mode off also removes the styles injected into same-origin subframes.
 //   3. window.gxAutoDarkRefresh() lets darkmode.js re-apply after the setting changes.
 //   4. The 500 ms interval only runs while the dark theme is active (upstream runs it always).
+//   5. "Inside Gmail" means exactly mail.google.com, and theme messages only count from
+//      google.com frames (upstream accepts any address that contains "mail.google." or "google.").
+//   6. The page is scanned for background images once per tick (upstream scans it twice).
+//   7. The styles are for the screen only, so printing an email gives black on white.
 
 /**
  * Detects the system preference and applies the dark style.
@@ -13,17 +17,21 @@
 
 (() => {
   // Helper to determine if we should run in the current frame/page context
+  // gx patch 5: exact comparisons. Upstream tests for the substring "mail.google.", which a
+  // page at mail.google.example.com passes too.
+  const GMAIL_HOST = 'mail.google.com';
+  const GMAIL_ORIGIN = `https://${GMAIL_HOST}`;
   const shouldRun = () => {
     const isTopFrame = window === window.top;
     const host = window.location.hostname;
 
     if (isTopFrame) {
       // Top-level frame: only run if it is Gmail
-      return host.includes('mail.google.');
+      return host === GMAIL_HOST;
     } else {
       // Subframe: only run if the parent/ancestor is Gmail
       try {
-        if (window.top && window.top.location && window.top.location.hostname.includes('mail.google.')) {
+        if (window.top && window.top.location && window.top.location.hostname === GMAIL_HOST) {
           return true;
         }
       } catch (e) {
@@ -32,13 +40,13 @@
 
       if (window.location.ancestorOrigins) {
         for (let i = 0; i < window.location.ancestorOrigins.length; i++) {
-          if (window.location.ancestorOrigins[i].includes('mail.google.')) {
+          if (window.location.ancestorOrigins[i] === GMAIL_ORIGIN) {
             return true;
           }
         }
       }
 
-      if (document.referrer && document.referrer.includes('mail.google.')) {
+      if (document.referrer && document.referrer.startsWith(`${GMAIL_ORIGIN}/`)) {
         return true;
       }
 
@@ -184,6 +192,10 @@
 
   const isTopFrame = window === window.top;
 
+  // gx patch 7: a page-wide filter also prints, so a printed email came out white on
+  // black. Inside @media screen the theme is on the screen only.
+  const screenOnly = (css) => `@media screen {${css}}`;
+
   // Whether an ANCESTOR Gmail frame currently has dark mode active. Counter-inversion
   // in a subframe must key off this, not the subframe's own prefers-color-scheme:
   // Google serves some embedded widgets (e.g. the app launcher at ogs.google.com)
@@ -204,7 +216,9 @@
   const isTrustedOrigin = (origin) => {
     if (!origin || origin === 'null') return true;
     try {
-      return new URL(origin).hostname.includes('google.');
+      // gx patch 5: upstream accepts any host that contains "google.".
+      const { protocol, hostname } = new URL(origin);
+      return protocol === 'https:' && (hostname === 'google.com' || hostname.endsWith('.google.com'));
     } catch (e) {
       return false;
     }
@@ -361,7 +375,7 @@
           if (!styleTag) {
             const newStyleTag = doc.createElement('style');
             newStyleTag.id = 'auto-dark-gmail-styles-subframe';
-            newStyleTag.textContent = COUNTER_INVERT_CSS;
+            newStyleTag.textContent = screenOnly(COUNTER_INVERT_CSS); // gx patch 7
             (doc.head || doc.documentElement).appendChild(newStyleTag);
           }
           // Scan and tag dynamic backgrounds inside this subframe
@@ -402,7 +416,7 @@
     if (!styleTag) {
       const newStyleTag = document.createElement('style');
       newStyleTag.id = 'auto-dark-gmail-styles';
-      newStyleTag.textContent = isTopFrame ? TOP_FRAME_CSS : COUNTER_INVERT_CSS;
+      newStyleTag.textContent = screenOnly(isTopFrame ? TOP_FRAME_CSS : COUNTER_INVERT_CSS); // gx patch 7
       (document.head || document.documentElement).appendChild(newStyleTag);
     }
 
@@ -417,10 +431,9 @@
     const data = event.data;
     if (!data || data.__autoDarkGmail !== true || !isTrustedOrigin(event.origin)) return;
     ancestorDark = !!data.dark;
+    // gx patch 6: applyTheme() already scans for background images. Upstream scans again
+    // right after it, which measures every element of the page a second time.
     applyTheme();
-    if (isDarkActive()) {
-      counterInvertDynamicBackgrounds();
-    }
     broadcastDarkToChildren(isDarkActive());
     syncTicker(); // gx patch 4
   });
@@ -438,12 +451,9 @@
   // tears the styles down and tells the child frames when dark turns off.
   let ticker = null;
   const tick = () => {
-    applyTheme();
-    if (isDarkActive()) {
-      counterInvertDynamicBackgrounds();
-      if (isTopFrame) {
-        injectStylesIntoSubframes();
-      }
+    applyTheme(); // gx patch 6: this scans for background images; upstream scans twice
+    if (isDarkActive() && isTopFrame) {
+      injectStylesIntoSubframes();
     }
     broadcastDarkToChildren(isDarkActive());
     syncTicker();
